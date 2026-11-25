@@ -87,11 +87,11 @@ describe('Home page course catalog', () => {
 
     expect(screen.getAllByText('Srinivasapuram, Tiruchanoor Road, Tirupati').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByRole('link').some((link) =>
-      link.getAttribute('href') === 'https://maps.app.goo.gl/Q5MiMAt6iiJHxV8U6?g_st=aw'
+      link.getAttribute('href') === 'https://maps.google.com/maps?q=13.6174048%2C79.4312607&z=17&hl=en'
     )).toBe(true);
     expect(
       screen.getByTitle('Google Map showing Srinivasapuram, Tiruchanoor Road, Tirupati').getAttribute('src'),
-    ).toContain('Srinivasapuram%2C%20Tiruchanoor%20Road%2C%20Tirupati');
+    ).toBe('https://maps.google.com/maps?q=13.6174048%2C79.4312607&z=17&hl=en&output=embed');
   });
 
   it('offers another contact path if the admissions email notification fails', async () => {

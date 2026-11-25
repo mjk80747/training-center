@@ -507,7 +507,7 @@ function ContactPage() {
         <iframe
           className="contact-map-frame"
           title={`Google Map showing ${instituteContact.address}`}
-          src={`https://www.google.com/maps?q=${encodeURIComponent(instituteContact.address)}&output=embed`}
+          src={instituteContact.mapEmbedUrl}
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           allowFullScreen
