@@ -244,7 +244,9 @@ export function PublicLayout() {
             <ul>
               <li>
                 <MapPin size={15} aria-hidden="true" />
-                <span>{instituteContact.address}</span>
+                <a href={instituteContact.mapsUrl} target="_blank" rel="noopener noreferrer">
+                  {instituteContact.address}
+                </a>
               </li>
               <li>
                 <Phone size={15} aria-hidden="true" />

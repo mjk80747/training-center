@@ -78,17 +78,20 @@ describe('Home page course catalog', () => {
     expect(screen.getByRole('link', { name: /book a counselling call/i }).getAttribute('href')).toContain('course=Python+Full+Stack');
   });
 
-  it('shows the approved public address on the contact page and map', () => {
+  it('shows the current public address on the contact page and map', () => {
     render(
       <MemoryRouter initialEntries={['/contact']}>
         <App />
       </MemoryRouter>,
     );
 
-    expect(screen.getAllByText('Lakmipuram, Tirupati, Andhra Pradesh').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('Srinivasapuram, Tiruchanoor Road, Tirupati').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole('link').some((link) =>
+      link.getAttribute('href') === 'https://maps.app.goo.gl/Q5MiMAt6iiJHxV8U6?g_st=aw'
+    )).toBe(true);
     expect(
-      screen.getByTitle('Google Map showing Lakmipuram, Tirupati, Andhra Pradesh').getAttribute('src'),
-    ).toContain('Lakmipuram%2C%20Tirupati%2C%20Andhra%20Pradesh');
+      screen.getByTitle('Google Map showing Srinivasapuram, Tiruchanoor Road, Tirupati').getAttribute('src'),
+    ).toContain('Srinivasapuram%2C%20Tiruchanoor%20Road%2C%20Tirupati');
   });
 
   it('offers another contact path if the admissions email notification fails', async () => {

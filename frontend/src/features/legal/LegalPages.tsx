@@ -56,7 +56,16 @@ function LegalDocument({
             {instituteContact.phone}
           </a>.
         </p>
-        <p className="mt-1">{instituteContact.address}</p>
+        <p className="mt-1">
+          <a
+            className="font-semibold text-brand-700 underline"
+            href={instituteContact.mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {instituteContact.address}
+          </a>
+        </p>
         <p className="mt-3">
           You may also <Link className="font-semibold text-brand-700 underline" to={routes.contact}>send an enquiry</Link>.
         </p>

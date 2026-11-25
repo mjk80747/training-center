@@ -395,7 +395,12 @@ function ContactPage() {
           <h2>Talk to our admissions team</h2>
           <p>Get guidance on programs, schedules, and the enrolment process.</p>
           <ul className="mt-6 space-y-4 text-slate-200">
-            <li><MapPin size={16} aria-hidden="true" /> {instituteContact.address}</li>
+            <li>
+              <MapPin size={16} aria-hidden="true" />
+              <a href={instituteContact.mapsUrl} target="_blank" rel="noopener noreferrer">
+                {instituteContact.address}
+              </a>
+            </li>
             <li>📞 <a href={`tel:${instituteContact.phone.replace(/\s/g, '')}`}>{instituteContact.phone}</a></li>
             <li>✉️ <a href={`mailto:${instituteContact.email}`}>{instituteContact.email}</a></li>
           </ul>
@@ -491,9 +496,9 @@ function ContactPage() {
             <p>{instituteContact.address}</p>
           </div>
           <a
-            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(instituteContact.address)}`}
+            href={instituteContact.mapsUrl}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="contact-map-directions"
           >
             Open directions <ExternalLink size={15} aria-hidden="true" />

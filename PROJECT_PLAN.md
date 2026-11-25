@@ -42,7 +42,7 @@ These are the initial defaults. Keep configurable values in environment/settings
 | Decision | Default |
 |---|---|
 | Institute name | `INSTITUTE_NAME`, default `KSR IT SOLUTIONS` |
-| Public contact | +91 9550579055; ksr95505@gmail.com; Lakmipuram, Tirupati, Andhra Pradesh |
+| Public contact | +91 9550579055; ksr95505@gmail.com; Srinivasapuram, Tiruchanoor Road, Tirupati |
 | Course catalog | PFS and JFS: ₹6,999 each; Core Python and Core Java: ₹4,999 each; Front-End Development: ₹3,999; Data Analytics: ₹6,999. Durations are 5, 5, 3, 3, 4, and 3 months respectively. |
 | Class mode | Online, Offline, or Hybrid |
 | Registration | Public users can submit enquiries and create email-verified Student accounts and profiles; Admin/Counsellor can create admitted student accounts. Admin can edit, block/reactivate, or archive student accounts. |
