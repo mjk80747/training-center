@@ -59,7 +59,7 @@ export function TrainerLayout() {
           <span className="portal-role"><i />Trainer</span>
         </header>
         <main className="portal-content trainer-portal-content">
-          <RouteTransition routeKey={location.pathname}>
+          <RouteTransition routeKey={location.pathname} duration={0.16} distance={0}>
             <Outlet />
           </RouteTransition>
         </main>

@@ -61,7 +61,9 @@ Default institute, course, schedule and learning-balance values are defined in [
 - Database: SQLite for local development; PostgreSQL 16 for Docker and production
 - Frontend: React 18, Vite, TypeScript, Tailwind CSS
 - Frontend state: TanStack Query, React Hook Form, Zod, Axios
-- UI: Framer Motion, Lucide React
+- UI and motion: Framer Motion, GSAP/ScrollTrigger, `@gsap/react`, Three.js, Lenis, Lucide React
+- Public site typography: Poppins headings and Inter body text
+- Public animation helpers: reusable reveal, stagger, and count-up components with reduced-motion support; Lenis smooth scrolling is limited to the public layout. The homepage also has a once-per-session preloader, CSS course ticker, editable metrics in `frontend/src/lib/siteStats.ts`, and a lazy-loaded Three.js hero with static fallback and interactive shape controls.
 - Testing: Django test runner/pytest, Vitest and Testing Library
 
 ## Repository layout

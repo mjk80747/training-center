@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useGSAP } from '@gsap/react';
+import { gsap } from 'gsap';
 import {
   Briefcase,
   CheckCircle2,
@@ -10,6 +12,9 @@ import {
   Star,
 } from 'lucide-react';
 import { instituteName } from '../../lib/config';
+import { Reveal } from '../../components/animations/Reveal';
+import { StaggerGroup } from '../../components/animations/StaggerGroup';
+import { useReducedMotion } from '../../lib/reducedMotion';
 
 export interface TestimonialItem {
   id: string;
@@ -111,14 +116,89 @@ export function TestimonialsCarousel({
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const total = testimonials.length;
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const pointerStartX = useRef<number | null>(null);
+  const slideDirection = useRef(1);
+  const reducedMotion = useReducedMotion();
+  const { contextSafe } = useGSAP({ scope: cardRef });
+
+  useGSAP(() => {
+    const card = cardRef.current;
+    if (!card) return;
+
+    if (reducedMotion) {
+      gsap.set(card, { x: 0, opacity: 1 });
+      return;
+    }
+
+    gsap.fromTo(
+      card,
+      { x: slideDirection.current * 24, opacity: 0 },
+      { x: 0, opacity: 1, duration: 0.42, ease: 'power2.out' },
+    );
+  }, {
+    scope: cardRef,
+    dependencies: [activeIndex, reducedMotion],
+    revertOnUpdate: true,
+  });
+
+  const resetDraggedCard = contextSafe(() => {
+    if (cardRef.current) {
+      gsap.to(cardRef.current, { x: 0, opacity: 1, duration: 0.22, ease: 'power2.out' });
+    }
+  });
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.isPrimary === false || event.button > 0) return;
+    pointerStartX.current = event.clientX;
+    setIsPaused(true);
+    setIsDragging(true);
+    if (typeof event.currentTarget.setPointerCapture === 'function') {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (pointerStartX.current === null || !cardRef.current) return;
+    const offset = event.clientX - pointerStartX.current;
+    cardRef.current.style.transform = `translate3d(${offset}px, 0, 0)`;
+    cardRef.current.style.opacity = String(Math.max(0.45, 1 - Math.abs(offset) / 300));
+  };
+
+  const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (pointerStartX.current === null) return;
+    const offset = event.clientX - pointerStartX.current;
+    pointerStartX.current = null;
+    setIsDragging(false);
+    setIsPaused(false);
+
+    if (Math.abs(offset) > 55 && total > 1) {
+      const direction = offset < 0 ? 1 : -1;
+      slideDirection.current = direction;
+      setActiveIndex((previous) => (previous + direction + total) % total);
+      return;
+    }
+
+    resetDraggedCard();
+  };
+
+  const handlePointerCancel = () => {
+    pointerStartX.current = null;
+    setIsDragging(false);
+    setIsPaused(false);
+    resetDraggedCard();
+  };
 
   const nextSlide = () => {
+    slideDirection.current = 1;
     setActiveIndex((prev) => (prev + 1) % total);
   };
 
   const prevSlide = () => {
+    slideDirection.current = -1;
     setActiveIndex((prev) => (prev - 1 + total) % total);
   };
 
@@ -126,6 +206,7 @@ export function TestimonialsCarousel({
     if (isPaused || total <= 1) return;
 
     timerRef.current = setInterval(() => {
+      slideDirection.current = 1;
       setActiveIndex((prev) => (prev + 1) % total);
     }, 6000);
 
@@ -141,13 +222,11 @@ export function TestimonialsCarousel({
       className="testimonials-carousel-section"
       aria-roledescription="carousel"
       aria-label="Student Success Stories and Reviews"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
     >
       <div className="testimonials-header">
-        <div className="testimonials-header-copy">
+        <Reveal className="testimonials-header-copy">
           <span className="testimonials-eyebrow">
             <Sparkles size={13} aria-hidden="true" /> Real Outcomes, Real Stories
           </span>
@@ -156,7 +235,7 @@ export function TestimonialsCarousel({
             Discover how learners transformed from curious students to hired software engineers and data analysts
             at {instituteName}.
           </p>
-        </div>
+        </Reveal>
 
         <div className="testimonials-nav-controls">
           <button
@@ -181,8 +260,18 @@ export function TestimonialsCarousel({
         </div>
       </div>
 
-      <div className="testimonials-carousel-viewport">
-        <div className="testimonials-card" data-testid={`testimonial-card-${current.id}`}>
+      <Reveal
+        className="testimonials-carousel-viewport"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+      >
+        <div
+          ref={cardRef}
+          className={`testimonials-card${isDragging ? ' is-dragging' : ''}`}
+          data-testid={`testimonial-card-${current.id}`}
+        >
           <div className="testimonials-card-quote-mark" aria-hidden="true">
             <Quote size={42} />
           </div>
@@ -232,9 +321,9 @@ export function TestimonialsCarousel({
             </div>
           </div>
         </div>
-      </div>
+      </Reveal>
 
-      <div className="testimonials-dots" role="tablist" aria-label="Testimonial slides">
+      <StaggerGroup className="testimonials-dots" role="tablist" aria-label="Testimonial slides">
         {testimonials.map((item, idx) => (
           <button
             key={item.id}
@@ -246,7 +335,7 @@ export function TestimonialsCarousel({
             onClick={() => setActiveIndex(idx)}
           />
         ))}
-      </div>
+      </StaggerGroup>
     </section>
   );
 }

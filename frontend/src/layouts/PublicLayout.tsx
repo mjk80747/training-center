@@ -1,20 +1,67 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Mail, MapPin, Menu, Phone, ShieldCheck, X } from 'lucide-react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import Lenis from 'lenis';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { instituteContact, instituteName } from '../lib/config';
+import { useReducedMotion } from '../lib/reducedMotion';
 import { BrandLogo } from '../components/BrandLogo';
+import { Preloader } from '../features/home/Preloader';
 import { RouteTransition } from '../components/RouteTransition';
 import { WhatsAppWidget } from '../components/WhatsAppWidget';
+import { ScrollProgress } from '../components/animations/ScrollProgress';
 import { routes } from '../routes/paths';
+
+export interface PublicLayoutOutletContext {
+  preloaderComplete: boolean;
+}
 
 export function PublicLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [preloaderComplete, setPreloaderComplete] = useState(false);
   const location = useLocation();
+  const isAuthRoute = ['/login', '/register', '/verify-email', '/forgot-password'].includes(location.pathname);
+  const reducedMotion = useReducedMotion();
+  const lenisRef = useRef<Lenis | null>(null);
+  const handlePreloaderComplete = useCallback(() => setPreloaderComplete(true), []);
 
   useEffect(() => {
     setMenuOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!location.hash) return;
+    const targetId = decodeURIComponent(location.hash.slice(1));
+    const timeout = window.setTimeout(() => {
+      const target = document.getElementById(targetId);
+      if (typeof target?.scrollIntoView !== 'function') return;
+      if (lenisRef.current && !reducedMotion) {
+        lenisRef.current.scrollTo(target, { offset: -88, duration: 1 });
+        return;
+      }
+      target.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
+    }, 80);
+    return () => window.clearTimeout(timeout);
+  }, [location.pathname, location.hash, reducedMotion]);
+
+  useEffect(() => {
+    if (isAuthRoute || reducedMotion || typeof window.matchMedia !== 'function') return undefined;
+
+    const lenis = new Lenis({ autoRaf: true, smoothWheel: true });
+    lenisRef.current = lenis;
+    return () => {
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, [isAuthRoute, reducedMotion]);
+
+  useEffect(() => {
+    const updateScrollState = () => setIsScrolled(window.scrollY > 50);
+    updateScrollState();
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+    return () => window.removeEventListener('scroll', updateScrollState);
+  }, []);
 
   useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
@@ -35,16 +82,25 @@ export function PublicLayout() {
   }, [menuOpen]);
 
   const navLinks = [
-    { name: 'Home', path: routes.home, end: true },
-    { name: 'About', path: routes.about },
-    { name: 'Courses', path: routes.courses },
-    { name: 'Contact', path: routes.contact },
+    { name: 'Home', path: routes.home, hash: '' },
+    { name: 'About', path: '/#about', hash: 'about' },
+    { name: 'Courses', path: '/#courses', hash: 'courses' },
+    { name: 'Why us', path: '/#why-us', hash: 'why-us' },
+    { name: 'Pricing', path: '/#pricing', hash: 'pricing' },
+    { name: 'Contact', path: '/#contact', hash: 'contact' },
   ];
-  const isAuthRoute = ['/login', '/register', '/verify-email', '/forgot-password'].includes(location.pathname);
-
+  const isNavLinkActive = (item: (typeof navLinks)[number]) => (
+    item.hash
+      ? location.pathname === '/' && location.hash === `#${item.hash}`
+      : location.pathname === '/' && !location.hash
+  );
   return (
     <div className={`public-layout min-h-screen${isAuthRoute ? ' auth-route' : ''}`}>
-      <header className="public-header sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/80 shadow-sm backdrop-blur-md transition-all">
+      {!isAuthRoute && <Preloader onComplete={handlePreloaderComplete} />}
+      {!isAuthRoute && <ScrollProgress />}
+      <header className={`public-header sticky top-0 z-40 w-full border-b border-slate-200/80 shadow-sm transition-all${
+        !isAuthRoute && isScrolled ? ' is-scrolled glass-effect-dark' : ''
+      }`}>
         <nav className="public-nav mx-auto flex h-16 max-w-[1240px] items-center justify-between px-3 sm:px-6 md:h-20 lg:px-8">
           <Link to={routes.home} className="public-brand flex items-center gap-2 min-w-0">
             <BrandLogo
@@ -54,31 +110,25 @@ export function PublicLayout() {
           </Link>
 
           {/* Desktop links */}
-          <div className="public-links public-desktop-links hidden items-center gap-8 md:flex">
+          <div className="public-links public-desktop-links hidden items-center gap-5 md:flex">
             {navLinks.map((item) => (
-              <NavLink
+              <Link
                 key={item.path}
                 to={item.path}
-                end={item.end}
-                className={({ isActive }) =>
-                  `relative py-2 text-sm font-semibold transition-colors duration-200 ${
-                    isActive ? 'text-brand-700 font-bold' : 'text-slate-600 hover:text-brand-600'
-                  }`
-                }
+                aria-current={isNavLinkActive(item) ? 'page' : undefined}
+                className={`relative py-2 text-sm font-semibold transition-colors duration-200 ${
+                  isNavLinkActive(item) ? 'active' : ''
+                }`}
               >
-                {({ isActive }) => (
-                  <>
-                    <span>{item.name}</span>
-                    {isActive && (
-                      <motion.div
-                        layoutId="activePublicTab"
-                        className="absolute -bottom-1 left-0 right-0 h-0.5 rounded-full bg-brand-600"
-                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      />
-                    )}
-                  </>
+                <span>{item.name}</span>
+                {isNavLinkActive(item) && (
+                  <motion.div
+                    layoutId="activePublicTab"
+                    className="absolute -bottom-1 left-0 right-0 h-0.5 rounded-full bg-brand-600"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  />
                 )}
-              </NavLink>
+              </Link>
             ))}
           </div>
 
@@ -156,26 +206,18 @@ export function PublicLayout() {
               <div className="flex flex-col gap-1.5 py-6">
                 <span className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Navigation</span>
                 {navLinks.map((item) => (
-                  <NavLink
+                  <Link
                     key={item.path}
                     to={item.path}
-                    end={item.end}
                     onClick={() => setMenuOpen(false)}
-                    className={({ isActive }) =>
-                      `flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all ${
-                        isActive
-                          ? 'bg-brand-50 text-brand-700 shadow-sm'
-                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                      }`
-                    }
+                    aria-current={isNavLinkActive(item) ? 'page' : undefined}
+                    className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all ${
+                      isNavLinkActive(item) ? 'active' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                    }`}
                   >
-                    {({ isActive }) => (
-                      <>
-                        <span>{item.name}</span>
-                        {isActive && <div className="h-2 w-2 rounded-full bg-brand-600" />}
-                      </>
-                    )}
-                  </NavLink>
+                    <span>{item.name}</span>
+                    {isNavLinkActive(item) && <div className="h-2 w-2 rounded-full bg-brand-600" />}
+                  </Link>
                 ))}
               </div>
 
@@ -203,7 +245,7 @@ export function PublicLayout() {
       </AnimatePresence>
 
       <RouteTransition routeKey={location.pathname}>
-        <Outlet />
+        <Outlet context={{ preloaderComplete } satisfies PublicLayoutOutletContext} />
       </RouteTransition>
 
       <footer className="site-footer">

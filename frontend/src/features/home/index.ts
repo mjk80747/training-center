@@ -1,4 +1,7 @@
 export { StatsCounterStrip } from './StatsCounterStrip';
+export { StatsSection } from './StatsSection';
+export { Ticker } from './Ticker';
+export { Preloader } from './Preloader';
 export { WhyChooseUsSection } from './WhyChooseUsSection';
 export { LearningPathSection } from './LearningPathSection';
 export { TestimonialsCarousel } from './TestimonialsCarousel';

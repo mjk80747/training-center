@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import {
@@ -15,24 +15,21 @@ afterEach(cleanup);
 
 describe('Home Page New Sections', () => {
   describe('StatsCounterStrip', () => {
-    it('renders all key institute metrics and labels', () => {
+    it('renders only the editable course and learning metrics', () => {
       render(<StatsCounterStrip />);
 
-      expect(screen.getByText('1,250+')).toBeDefined();
-      expect(screen.getByText('Graduates Trained')).toBeDefined();
-      expect(screen.getByText('94.8%')).toBeDefined();
-      expect(screen.getByText('Placement Success')).toBeDefined();
-      expect(screen.getByText('50+')).toBeDefined();
-      expect(screen.getByText('Hiring Partners')).toBeDefined();
-      expect(screen.getByText('4.9 / 5')).toBeDefined();
-      expect(screen.getByText('Alumni Rating')).toBeDefined();
-      expect(screen.getByText('70%')).toBeDefined();
-      expect(screen.getByText('Hands-on Coding')).toBeDefined();
+      expect(screen.getByTestId('site-stat-courses').textContent).toContain('6');
+      expect(screen.getByTestId('site-stat-learning-balance').textContent).toContain('30%');
+      expect(screen.getByTestId('site-stat-learning-balance').textContent).toContain('70%');
+      expect(screen.getByTestId('site-stat-classes').textContent).toContain('2-Hour');
+      expect(screen.getByTestId('site-stat-duration').textContent).toContain('3–5 Months');
+      expect(screen.queryByText('1,250+')).toBeNull();
+      expect(screen.queryByText('94.8%')).toBeNull();
     });
 
     it('renders with accessible container label', () => {
       render(<StatsCounterStrip />);
-      expect(screen.getByLabelText('Key Institute Metrics & Highlights')).toBeDefined();
+      expect(screen.getByLabelText('Course and learning facts')).toBeDefined();
     });
   });
 
@@ -90,7 +87,7 @@ describe('Home Page New Sections', () => {
         expect(screen.getByText('45 min')).toBeDefined();
         expect(screen.getByText('Practical work')).toBeDefined();
         expect(screen.getByText('40 min')).toBeDefined();
-        expect(screen.getByText('Doubts & assignment')).toBeDefined();
+        expect(screen.getByText('Doubts')).toBeDefined();
       });
     });
 
@@ -141,6 +138,32 @@ describe('Home Page New Sections', () => {
       expect(screen.getByText('Ananya Patel')).toBeDefined();
       expect(screen.getAllByText(/Accenture/i).length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText(/6.8 LPA Package/i)).toBeDefined();
+    });
+
+    it('supports changing slides with a horizontal pointer drag', () => {
+      const { container } = render(<TestimonialsCarousel />);
+      const viewport = container.querySelector<HTMLDivElement>('.testimonials-carousel-viewport');
+      if (!viewport) throw new Error('The testimonial carousel viewport was not rendered.');
+
+      const dispatchPointerEvent = (
+        type: 'pointerdown' | 'pointermove' | 'pointerup',
+        clientX: number,
+      ) => {
+        const event = new MouseEvent(type, { bubbles: true, button: 0, clientX });
+        Object.defineProperties(event, {
+          isPrimary: { value: true },
+          pointerId: { value: 1 },
+        });
+        viewport.dispatchEvent(event);
+      };
+
+      act(() => {
+        dispatchPointerEvent('pointerdown', 220);
+        dispatchPointerEvent('pointermove', 130);
+        dispatchPointerEvent('pointerup', 130);
+      });
+
+      expect(screen.getByText('Rahul Verma')).toBeDefined();
     });
   });
 

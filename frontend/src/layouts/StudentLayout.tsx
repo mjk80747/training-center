@@ -58,7 +58,7 @@ export function StudentLayout() {
           <span className="portal-role"><i />Student</span>
         </header>
         <main className="portal-content">
-          <RouteTransition routeKey={location.pathname}>
+          <RouteTransition routeKey={location.pathname} duration={0.16} distance={0}>
             <Outlet />
           </RouteTransition>
         </main>

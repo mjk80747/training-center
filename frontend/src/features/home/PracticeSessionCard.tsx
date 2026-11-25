@@ -1,11 +1,11 @@
 import { BookOpen, CheckCircle2, Clock3, Coffee, Code2, MessageCircle, RotateCcw } from 'lucide-react';
 
-const sessionSteps = [
+export const classSessionSteps = [
   { title: 'Revision', duration: '15 min', icon: RotateCcw, tone: 'review' },
   { title: 'Concept instruction', duration: '45 min', icon: BookOpen, tone: 'lesson' },
   { title: 'Break', duration: '10 min', icon: Coffee, tone: 'break' },
   { title: 'Practical work', duration: '40 min', icon: Code2, tone: 'practice' },
-  { title: 'Doubts & assignment', duration: '10 min', icon: MessageCircle, tone: 'review' },
+  { title: 'Doubts', duration: '10 min', icon: MessageCircle, tone: 'review' },
 ] as const;
 
 export function PracticeSessionCard() {
@@ -24,7 +24,7 @@ export function PracticeSessionCard() {
       </p>
 
       <ol className="practice-session-list">
-        {sessionSteps.map(({ title, duration, icon: Icon, tone }) => (
+        {classSessionSteps.map(({ title, duration, icon: Icon, tone }) => (
           <li className="practice-session-step" key={title}>
             <span className={`practice-session-icon practice-session-icon-${tone}`} aria-hidden="true">
               <Icon size={16} />

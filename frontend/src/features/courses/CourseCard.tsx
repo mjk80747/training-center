@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowDown,
   ArrowRight,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatPrice } from '../../lib/format';
+import { useReducedMotion } from '../../lib/reducedMotion';
 import { routes } from '../../routes/paths';
 import type { CourseItem } from './types';
 
@@ -83,7 +84,6 @@ function formatLearningMode(mode: string) {
 export function CourseCard({ course }: { course: CourseItem }) {
   const [syllabusOpen, setSyllabusOpen] = useState(false);
   const reduceMotion = useReducedMotion();
-  const supportsScrollReveal = typeof IntersectionObserver !== 'undefined';
   const courseMeta = getCourseArt(course.code);
   const CourseIcon = courseMeta.icon;
   const level = course.level || courseMeta.level;
@@ -104,15 +104,10 @@ export function CourseCard({ course }: { course: CourseItem }) {
   const contactPath = `${routes.contact}?course=${encodeURIComponent(course.name)}`;
 
   return (
-    <motion.article
+    <article
       className="syllabus-course-card"
       id={`course-${course.id}`}
       data-testid={`course-card-${course.code}`}
-      initial={reduceMotion || !supportsScrollReveal ? false : { opacity: 0, y: 16 }}
-      animate={supportsScrollReveal ? undefined : { opacity: 1, y: 0 }}
-      whileInView={supportsScrollReveal ? { opacity: 1, y: 0 } : undefined}
-      viewport={supportsScrollReveal ? { once: true, amount: 0.12 } : undefined}
-      transition={{ duration: reduceMotion ? 0.01 : 0.36, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className={`syllabus-course-art syllabus-art-${courseMeta.accent}`}>
         {course.image ? (
@@ -242,6 +237,6 @@ export function CourseCard({ course }: { course: CourseItem }) {
           </Link>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

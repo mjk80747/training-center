@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MessageCircle, Phone, X } from 'lucide-react';
-import { instituteName, whatsappContactUrl } from '../lib/config';
+import { instituteContact, instituteName, whatsappContactUrl } from '../lib/config';
 
 export function WhatsAppWidget() {
   const [greetingOpen, setGreetingOpen] = useState(true);
@@ -25,8 +25,8 @@ export function WhatsAppWidget() {
         href={whatsappContactUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Chat with ${instituteName} on WhatsApp`}
-        className="relative flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_24px_rgba(37,211,102,0.45)] transition hover:scale-105 hover:bg-[#20BD5A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700"
+        aria-label={`Chat with ${instituteName} on WhatsApp at ${instituteContact.phone}`}
+        className="whatsapp-float-button relative flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_24px_rgba(37,211,102,0.45)] transition hover:scale-105 hover:bg-[#20BD5A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700"
       >
         <MessageCircle size={44} strokeWidth={2.1} aria-hidden="true" />
         <Phone size={18} strokeWidth={2.8} className="absolute" aria-hidden="true" />

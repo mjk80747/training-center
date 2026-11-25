@@ -5,6 +5,7 @@ import { listAttendance } from '../../api/attendance';
 import { listBatches, listSessions } from '../../api/batches';
 import { listAssignments } from '../../api/learning';
 import { listStudents } from '../../api/students';
+import { PortalCountUp } from '../../components/animations/PortalCountUp';
 import { apiErrorMessage } from '../auth/apiErrorMessage';
 import { normalizeList } from '../../lib/normalizeList';
 import { routes } from '../../routes/paths';
@@ -159,7 +160,11 @@ export function TrainerDashboardPage() {
         ].map(({ label, value, icon: Icon, tone }) => (
           <article className="trainer-stat-card" key={label}>
             <div className="trainer-stat-label">{label}<span className={`trainer-stat-icon ${tone}`}><Icon size={18} /></span></div>
-            <strong>{loading ? '—' : value}</strong>
+            <strong>
+              {loading
+                ? <span className="portal-skeleton-value" aria-hidden="true" />
+                : <PortalCountUp value={value} aria-label={`${value} ${label.toLowerCase()}`} />}
+            </strong>
           </article>
         ))}
       </div>

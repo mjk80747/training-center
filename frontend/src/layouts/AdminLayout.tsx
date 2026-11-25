@@ -111,7 +111,7 @@ export function AdminLayout() {
           <span className="portal-role"><i />{isCounsellor ? 'Counsellor' : 'Admin'}</span>
         </header>
         <main className="admin-content">
-          <RouteTransition routeKey={location.pathname}>
+          <RouteTransition routeKey={location.pathname} duration={0.16} distance={0}>
             <Outlet />
           </RouteTransition>
         </main>

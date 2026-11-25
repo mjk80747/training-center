@@ -5,6 +5,7 @@ import { listAttendance } from '../../api/attendance';
 import { listBatches, listSessions } from '../../api/batches';
 import { listInstalments, listEnrolments } from '../../api/fees';
 import { listAssignments, listSubmissions } from '../../api/learning';
+import { PortalCountUp } from '../../components/animations/PortalCountUp';
 import { apiErrorMessage } from '../auth/apiErrorMessage';
 import { normalizeList } from '../../lib/normalizeList';
 import { formatPrice } from '../../lib/format';
@@ -225,7 +226,19 @@ export function StudentDashboardPage() {
       ) : null}
 
       {loading ? (
-        <div className="student-dashboard-loading" role="status">Loading your learning dashboard…</div>
+        <div className="student-dashboard-loading" role="status">
+          <span className="sr-only">Loading your learning dashboard…</span>
+          <div className="student-dashboard-loading-course portal-skeleton-block" aria-hidden="true" />
+          <div className="student-dashboard-loading-stats" aria-hidden="true">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div className="student-dashboard-loading-card" key={index}>
+                <span className="portal-skeleton-line" />
+                <span className="portal-skeleton-value" />
+                <span className="portal-skeleton-line portal-skeleton-line-short" />
+              </div>
+            ))}
+          </div>
+        </div>
       ) : (
         <>
           <section className="student-course-feature">
@@ -248,7 +261,11 @@ export function StudentDashboardPage() {
               <div className="student-progress-block">
                 <div className="student-progress-label-row">
                   <span>Attendance rate</span>
-                  <strong>{dashboard.attendanceRate === null ? '—' : `${dashboard.attendanceRate}%`}</strong>
+                  <strong>
+                    {dashboard.attendanceRate === null
+                      ? '—'
+                      : <PortalCountUp value={dashboard.attendanceRate} suffix="%" />}
+                  </strong>
                 </div>
                 <div className="student-progress-track" aria-label="Attendance rate">
                   <span style={{ width: `${dashboard.attendanceRate ?? 0}%` }} />
@@ -264,7 +281,11 @@ export function StudentDashboardPage() {
                 <div className="student-stat-icon icon-green"><CheckCircle2 size={18} /></div>
               </div>
               <div className="student-stat-copy">
-                <strong>{dashboard.attendanceRate === null ? '—' : `${dashboard.attendanceRate}%`}</strong>
+                <strong>
+                  {dashboard.attendanceRate === null
+                    ? '—'
+                    : <PortalCountUp value={dashboard.attendanceRate} suffix="%" />}
+                </strong>
                 <span>{dashboard.attendanceRate === null ? 'No classes recorded' : `${dashboard.attendedClasses} of ${dashboard.attendanceRecords.length} classes`}</span>
               </div>
             </a>
@@ -275,7 +296,7 @@ export function StudentDashboardPage() {
                 <div className="student-stat-icon icon-amber"><BookOpen size={18} /></div>
               </div>
               <div className="student-stat-copy">
-                <strong>{dashboard.pendingAssignments.length}</strong>
+                <strong><PortalCountUp value={dashboard.pendingAssignments.length} /></strong>
                 <span>{dashboard.pendingAssignments.length === 1 ? 'assignment to submit' : 'assignments to submit'}</span>
               </div>
             </NavLink>
@@ -286,7 +307,11 @@ export function StudentDashboardPage() {
                 <div className="student-stat-icon icon-gold"><CreditCard size={18} /></div>
               </div>
               <div className="student-stat-copy">
-                <strong>{dashboard.nextFee ? formatPrice(Number(dashboard.nextFee.amount)) : '—'}</strong>
+                <strong>
+                  {dashboard.nextFee
+                    ? <PortalCountUp value={Number(dashboard.nextFee.amount)} prefix="₹" aria-label={formatPrice(Number(dashboard.nextFee.amount))} />
+                    : '—'}
+                </strong>
                 <span>{dashboard.nextFee ? `Due ${formatDate(dashboard.nextFee.due_date)}` : 'No fee due'}</span>
               </div>
             </NavLink>

@@ -67,8 +67,9 @@ describe('TrainerDashboardPage', () => {
     render(<MemoryRouter><TrainerDashboardPage /></MemoryRouter>);
 
     expect(await screen.findByRole('heading', { name: 'Welcome, Arjun Mehta' })).toBeTruthy();
-    expect(await screen.findByText('4', { selector: '.trainer-stat-card strong' })).toBeTruthy();
-    expect(screen.getAllByText('1', { selector: '.trainer-stat-card strong' })).toHaveLength(2);
+    expect(await screen.findByLabelText('4 my students')).toBeTruthy();
+    expect(screen.getByLabelText('1 assigned batches')).toBeTruthy();
+    expect(screen.getByLabelText('1 open assignments')).toBeTruthy();
     expect(screen.getByRole('heading', { name: "Today's class · PFS-WD-01" })).toBeTruthy();
     expect(screen.getByText('Python fundamentals')).toBeTruthy();
     expect(screen.getByText('4 students')).toBeTruthy();

@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Archive,
   BookOpen,
-  BookOpenCheck,
   CalendarDays,
   CheckCircle2,
   Clock3,
@@ -29,7 +28,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Navigate, NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { listBatches } from './api/batches';
 import { listCourses } from './api/courses';
 import { getDashboardSummary } from './api/dashboard';
@@ -38,16 +37,21 @@ import { archiveStudent, createStudent, listStudents, updateStudent } from './ap
 import { instituteContact, instituteName, whatsappContactUrl } from './lib/config';
 import { formatPrice } from './lib/format';
 import { normalizeList } from './lib/normalizeList';
+import { useReducedMotion as useReducedMotionPreference } from './lib/reducedMotion';
 import { PublicLayout } from './layouts/PublicLayout';
+import type { PublicLayoutOutletContext } from './layouts/PublicLayout';
 import { AdminLayout } from './layouts/AdminLayout';
 import { StudentLayout } from './layouts/StudentLayout';
 import { TrainerLayout } from './layouts/TrainerLayout';
+import { Reveal } from './components/animations/Reveal';
+import { StaggerGroup } from './components/animations/StaggerGroup';
+import { PortalCountUp } from './components/animations/PortalCountUp';
 import { LoginPage } from './features/auth/LoginPage';
 import { RegisterPage } from './features/auth/RegisterPage';
 import { VerifyEmailPage } from './features/auth/VerifyEmailPage';
 import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage';
 import { apiErrorMessage } from './features/auth/apiErrorMessage';
-import { CourseCard } from './features/courses/CourseCard';
+import { CourseCatalogGrid } from './features/courses/CourseCatalogGrid';
 import { CourseCatalogSection } from './features/courses/CourseCatalogSection';
 import { CourseFinderQuiz } from './features/courses/CourseFinderQuiz';
 import { AdminCoursesPage } from './features/courses/AdminCoursesPage';
@@ -56,7 +60,9 @@ import { StudentFeesPage } from './features/fees/StudentFeesPage';
 import { usePublicCourses } from './features/courses/usePublicCourses';
 import type { CourseItem } from './features/courses/types';
 import { FaqSection } from './features/faq/FaqSection';
-import { PracticeSessionCard } from './features/home/PracticeSessionCard';
+import { StatsSection } from './features/home/StatsSection';
+import { LearningMethodSection } from './features/home/LearningMethodSection';
+import { Ticker } from './features/home/Ticker';
 import { CancellationRefundPolicyPage, PrivacyPolicyPage, TermsPage } from './features/legal/LegalPages';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { routes } from './routes/paths';
@@ -70,6 +76,7 @@ const StudentDashboardPage = lazy(() => import('./features/portals/StudentDashbo
 const StudentLearningPage = lazy(() => import('./features/portals/StudentLearningPage').then(({ StudentLearningPage: Page }) => ({ default: Page })));
 const StudentCertificatesPage = lazy(() => import('./features/portals/StudentCertificatesPage').then(({ StudentCertificatesPage: Page }) => ({ default: Page })));
 const CourseDetailPage = lazy(() => import('./features/courses/CourseDetailPage').then(({ CourseDetailPage: Page }) => ({ default: Page })));
+const Hero3D = lazy(() => import('./components/hero/Hero3D').then(({ Hero3D: Scene }) => ({ default: Scene })));
 
 type SummaryItem = {
   total_students: number;
@@ -132,12 +139,82 @@ type StudentItem = {
 function HomePage() {
   const { courses, loading, error, retry } = usePublicCourses();
   const reduceMotion = useReducedMotion();
+  const reducedMotionPreference = useReducedMotionPreference();
+  const { preloaderComplete } = useOutletContext<PublicLayoutOutletContext>();
+  const homeRef = useRef<HTMLDivElement>(null);
 
-  const learningStats = [
-    { label: 'Theory-based learning', value: '30%', icon: BookOpenCheck },
-    { label: 'Practical learning', value: '70%', icon: GraduationCap },
-    { label: 'Online, offline & hybrid', value: '3 modes', icon: Clock3 },
-  ];
+  useEffect(() => {
+    const root = homeRef.current;
+    if (!root || reduceMotion || typeof IntersectionObserver === 'undefined') return;
+
+    let cancelled = false;
+    let observer: IntersectionObserver | undefined;
+    let revertAnimations: (() => void) | undefined;
+    void import('gsap').then(({ gsap }) => {
+      if (cancelled) return;
+      const context = gsap.context(() => {}, root);
+      revertAnimations = () => context.revert();
+      observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          context.add(() => {
+            gsap.fromTo(
+              entry.target,
+              { autoAlpha: 0, y: 22 },
+              { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power3.out', clearProps: 'opacity,visibility,transform' },
+            );
+          });
+          observer?.unobserve(entry.target);
+        });
+      }, { threshold: 0.12 });
+      root.querySelectorAll('[data-home-reveal]').forEach((section) => observer?.observe(section));
+    }, (error: unknown) => {
+      console.error('Could not load homepage reveal animations.', error);
+    });
+
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      revertAnimations?.();
+    };
+  }, [reduceMotion]);
+
+  useEffect(() => {
+    const root = homeRef.current;
+    if (!root || !preloaderComplete || reduceMotion || reducedMotionPreference) return undefined;
+
+    let cancelled = false;
+    let revertAnimations: (() => void) | undefined;
+    void import('gsap').then(({ gsap }) => {
+      if (cancelled) return;
+      const targets = Array.from(root.querySelectorAll<HTMLElement>('[data-hero-entrance]'));
+      if (!targets.length) return;
+
+      const context = gsap.context(() => {
+        gsap.fromTo(
+          targets,
+          { opacity: 0, y: 24 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.72,
+            stagger: 0.12,
+            ease: 'power3.out',
+            clearProps: 'opacity,visibility,transform',
+          },
+        );
+      }, root);
+      revertAnimations = () => context.revert();
+    }).catch((error: unknown) => {
+      console.error('Could not load the hero entrance animation.', error);
+    });
+
+    return () => {
+      cancelled = true;
+      revertAnimations?.();
+    };
+  }, [preloaderComplete, reduceMotion, reducedMotionPreference]);
+
   const classOptions = [
     { title: 'Class modes', options: ['Online', 'Offline', 'Hybrid'] },
     { title: 'Weekday times', options: ['6:30–8:30 PM', '7:00–9:00 PM'] },
@@ -163,48 +240,66 @@ function HomePage() {
   ];
 
   return (
-    <div className="home-page pb-12">
+    <div className="home-page pb-12" ref={homeRef}>
       <div className="home-page-content mx-auto max-w-[1276px] px-4 pt-7 sm:px-7">
-        <motion.section
+        <section
+          id="home-hero"
           className="public-hero"
-          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduceMotion ? 0.01 : 0.52, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="public-hero-copy">
-            <span className="public-hero-kicker"><Sparkles size={13} /> KSR IT SOLUTIONS</span>
-            <h1>Practical IT training to build your technology skills.</h1>
-            <p>
+            <span className="public-hero-kicker" data-hero-entrance><Sparkles size={13} /> KSR IT SOLUTIONS</span>
+            <h1 data-hero-entrance>Learn. Build. Get Hired.</h1>
+            <p data-hero-entrance>
               Explore courses in programming, full-stack development, data analytics, and front-end development.
               Review the syllabus, fees, duration, and available learning modes.
             </p>
-            <div className="public-hero-actions">
-              <NavLink to="/courses" className="public-primary-action">Get course details <ArrowRight size={15} /></NavLink>
-              <NavLink to="/contact" className="public-secondary-action">Talk to admissions</NavLink>
+            <div className="public-hero-actions" data-hero-entrance>
+              <NavLink to={routes.courses} className="public-primary-action">Explore Courses <ArrowRight size={15} /></NavLink>
+              <NavLink to={`${routes.contact}#enquiry-form`} className="public-secondary-action">Enquire Now</NavLink>
             </div>
-            <div className="public-trust-row">
+            <div className="public-trust-row" data-hero-entrance>
               <span><CheckCircle2 size={14} /> Practical classroom learning</span>
               <span><CheckCircle2 size={14} /> 70% practical learning</span>
               <span><CheckCircle2 size={14} /> Online, offline & hybrid</span>
             </div>
           </div>
-          <PracticeSessionCard />
-        </motion.section>
-
-        <section className="home-stats mt-8 grid gap-4 md:grid-cols-3">
-          {learningStats.map(({ label, value, icon: Icon }) => (
-            <div key={label} className="home-stat-card rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
-              <div className="home-stat-icon mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                <Icon size={20} />
-              </div>
-              <p className="text-2xl font-extrabold tracking-[-0.05em] text-slate-900">{value}</p>
-              <p className="mt-1 text-sm text-slate-600">{label}</p>
-            </div>
-          ))}
+          <Suspense fallback={<div className="hero3d-layer"><div className="hero3d-fallback" aria-hidden="true" /></div>}>
+            <Hero3D />
+          </Suspense>
         </section>
 
-        <section className="home-why mt-8 rounded-[26px] border border-slate-200 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.04)] sm:p-8">
-          <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <Ticker />
+        <StatsSection />
+
+        <section id="about" className="home-about home-section-panel" aria-labelledby="home-about-title">
+          <Reveal className="home-section-copy">
+            <p className="home-eyebrow">About KSR IT Solutions</p>
+            <h2 id="home-about-title">Practical skills for the next step in your tech journey.</h2>
+            <p>
+              Explore focused training in programming, full-stack development, data analytics, and front-end development.
+              Review course syllabuses, durations, fees, and learning modes before speaking with admissions.
+            </p>
+            <a className="home-text-link" href="/about">More about the institute <ArrowRight size={16} /></a>
+          </Reveal>
+          <Reveal className="home-about-highlight" delay={0.12}>
+            <span className="home-about-number">30<span>%</span></span>
+            <span className="home-about-divider" />
+            <span className="home-about-number home-about-number-gold">70<span>%</span></span>
+            <p>Theory paired with hands-on practice in every learning plan.</p>
+          </Reveal>
+        </section>
+
+        <section id="courses" className="home-course-section">
+          <CourseCatalogSection
+            courses={courses}
+            loading={loading}
+            error={error}
+            onRetry={retry}
+          />
+        </section>
+
+        <section id="why-us" className="home-why mt-8 rounded-[26px] border border-slate-200 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.04)] sm:p-8">
+          <Reveal className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-slate-400">Why choose us</p>
               <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.05em] text-slate-900">Building brighter futures through better learning</h2>
@@ -212,9 +307,9 @@ function HomePage() {
             <NavLink to="/courses" className="inline-flex items-center gap-2 text-sm font-semibold text-brand-700">
               View courses <ArrowRight size={15} />
             </NavLink>
-          </div>
+          </Reveal>
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <StaggerGroup className="grid gap-4 md:grid-cols-3">
             {whyChooseUs.map(({ title, body, icon: Icon }) => (
               <div key={title} className="home-why-card rounded-2xl border border-slate-200 bg-slate-50 p-5">
                 <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white text-brand-700 shadow-sm">
@@ -224,18 +319,44 @@ function HomePage() {
                 <p className="mt-2 text-sm leading-6 text-slate-600">{body}</p>
               </div>
             ))}
-          </div>
+          </StaggerGroup>
         </section>
 
-        <CourseCatalogSection
-          courses={courses}
-          loading={loading}
-          error={error}
-          onRetry={retry}
-        />
+        <section id="pricing" className="home-pricing-section" data-home-reveal aria-labelledby="home-pricing-title">
+          <div className="home-section-heading">
+            <div>
+              <p className="home-eyebrow">Course fees</p>
+              <h2 id="home-pricing-title">Choose a program that fits your goals.</h2>
+              <p>Compare the current course fees and durations. Contact admissions to confirm batch availability.</p>
+            </div>
+            <a className="home-text-link" href="/courses">View course details <ArrowRight size={16} /></a>
+          </div>
+          {loading ? (
+            <p className="home-pricing-status" role="status">Loading course fees…</p>
+          ) : error ? (
+            <p className="home-pricing-status" role="alert">{error}</p>
+          ) : (
+            <div className="home-pricing-grid">
+              {courses.map((course) => (
+                <article className="home-price-card" key={course.id}>
+                  <span className="home-price-code">{course.code}</span>
+                  <h3>{course.name}</h3>
+                  <p className="home-price-duration">{course.duration_months} months · {course.learning_mode || 'Flexible learning modes'}</p>
+                  <p className="home-price-amount">{formatPrice(course.fee)}</p>
+                  <NavLink
+                    className="home-price-cta"
+                    to={`/contact?course=${encodeURIComponent(course.name)}`}
+                  >
+                    Enquire about this course <ArrowRight size={15} />
+                  </NavLink>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
 
-        <section className="mt-10 rounded-[26px] border border-slate-200 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.04)] sm:p-8" aria-labelledby="class-options-title">
-          <div className="mb-6">
+        <section className="home-schedule-section home-section-panel" aria-labelledby="class-options-title">
+          <Reveal className="mb-6">
             <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-slate-400">Plan your classes</p>
             <h2 id="class-options-title" className="mt-2 text-2xl font-extrabold tracking-[-0.05em] text-slate-900">
               Class modes and schedules
@@ -243,14 +364,14 @@ function HomePage() {
             <p className="mt-2 text-sm leading-6 text-slate-600">
               Ask admissions to confirm upcoming batch dates and the schedule for your course.
             </p>
-          </div>
+          </Reveal>
           <div className="grid gap-4 md:grid-cols-3">
             {classOptions.map(({ title, options }) => (
               <div key={title} className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
                 <h3 className="font-bold text-slate-900">{title}</h3>
-                <ul className="mt-3 space-y-2 text-sm text-slate-600">
-                  {options.map((option) => <li key={option}>{option}</li>)}
-                </ul>
+                <StaggerGroup className="class-slot-chips" aria-label={`${title} options`}>
+                  {options.map((option) => <span className="class-slot-chip" key={option}>{option}</span>)}
+                </StaggerGroup>
               </div>
             ))}
           </div>
@@ -272,6 +393,20 @@ function HomePage() {
           </div>
         </section>
 
+        <section id="contact" className="home-contact-section" data-home-reveal aria-labelledby="home-contact-title">
+          <div>
+            <p className="home-eyebrow">Start a conversation</p>
+            <h2 id="home-contact-title">Ready to find your next course?</h2>
+            <p>Talk to admissions about syllabuses, fees, schedules, and upcoming batches.</p>
+          </div>
+          <div className="home-contact-actions">
+            <NavLink to={routes.contact} className="home-contact-cta">Contact admissions <ArrowRight size={16} /></NavLink>
+            <a href={`tel:${instituteContact.phone.replace(/\s/g, '')}`} className="home-contact-phone">
+              <Phone size={16} /> {instituteContact.phone}
+            </a>
+          </div>
+        </section>
+
         <CourseFinderQuiz courses={courses} />
         <FaqSection />
       </div>
@@ -282,13 +417,15 @@ function HomePage() {
 function AboutPage() {
   return (
     <div className="public-info-page about-page">
-      <p className="page-eyebrow">Our story</p>
-      <h1>About {instituteName}</h1>
-      <p className="public-info-intro">
-        {instituteName} provides practical technology training for students.
-      </p>
+      <Reveal className="about-page-heading">
+        <p className="page-eyebrow">Our story</p>
+        <h1>About {instituteName}</h1>
+        <p className="public-info-intro">
+          {instituteName} provides practical technology training for students.
+        </p>
+      </Reveal>
 
-      <div className="about-card-grid">
+      <StaggerGroup className="about-card-grid">
         {[
           ['Our mission', 'Provide structured IT training that pairs concepts with practical work.'],
           ['Our approach', 'Our planned learning balance is 30% theory and 70% practical work.'],
@@ -299,7 +436,8 @@ function AboutPage() {
             <p>{body}</p>
           </div>
         ))}
-      </div>
+      </StaggerGroup>
+      <LearningMethodSection />
     </div>
   );
 }
@@ -321,21 +459,19 @@ function CoursesPage() {
 
   return (
     <div className="courses-page">
-      <div className="courses-page-heading">
+      <Reveal className="courses-page-heading">
         <p className="page-eyebrow">Learn. Build. Grow.</p>
         <h1>Explore our courses</h1>
         <p>Compare programs, browse each course syllabus, and find the right track for your goals.</p>
-      </div>
+      </Reveal>
       {loading ? (
         <div className="syllabus-course-grid">
-          {Array.from({ length: 4 }, (_, index) => <div key={index} className="syllabus-course-skeleton" aria-label="Loading course" />)}
+          {Array.from({ length: 6 }, (_, index) => <div key={index} className="syllabus-course-skeleton" aria-label="Loading course" />)}
         </div>
       ) : courseError ? (
         <p className="syllabus-catalog-message" role="alert">{courseError}</p>
       ) : courses.length ? (
-        <div className="syllabus-course-grid">
-          {courses.map((course) => <CourseCard key={course.id} course={course} />)}
-        </div>
+        <CourseCatalogGrid courses={courses} />
       ) : (
         <p className="syllabus-catalog-message">No courses are available right now. Please check back soon.</p>
       )}
@@ -414,7 +550,7 @@ function ContactPage() {
           </a>
         </div>
 
-        <form onSubmit={handleSubmit} className="public-contact-form">
+        <form id="enquiry-form" onSubmit={handleSubmit} className="public-contact-form">
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block text-sm font-medium text-slate-700">
               Full name
@@ -475,14 +611,18 @@ function ContactPage() {
 
           {submitted ? (
             notificationSent ? (
-              <p className="mt-4 text-sm text-green-700" role="status">
-                Your enquiry was recorded and an admissions notification was sent. The team will follow up.
+              <p className="enquiry-success enquiry-success-positive mt-4 text-sm" role="status">
+                <CheckCircle2 size={18} aria-hidden="true" />
+                <span>Your enquiry was recorded and an admissions notification was sent. The team will follow up.</span>
               </p>
             ) : (
-              <p className="mt-4 text-sm text-amber-800" role="alert">
-                Your enquiry was recorded, but admissions could not be notified by email. Please contact us on{' '}
-                <a href={whatsappContactUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">WhatsApp</a>
-                {' '}or call <a href={`tel:${instituteContact.phone.replace(/\s/g, '')}`} className="font-semibold underline">{instituteContact.phone}</a>.
+              <p className="enquiry-success enquiry-success-warning mt-4 text-sm" role="alert">
+                <CheckCircle2 size={18} aria-hidden="true" />
+                <span>
+                  Your enquiry was recorded, but admissions could not be notified by email. Please contact us on{' '}
+                  <a href={whatsappContactUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">WhatsApp</a>
+                  {' '}or call <a href={`tel:${instituteContact.phone.replace(/\s/g, '')}`} className="font-semibold underline">{instituteContact.phone}</a>.
+                </span>
               </p>
             )
           ) : null}
@@ -519,6 +659,7 @@ function ContactPage() {
 
 function AdminDashboardPage() {
   const [summary, setSummary] = useState<SummaryItem | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(true);
   const firstName = getAuthSession()?.full_name?.split(' ')[0] || 'there';
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -526,7 +667,8 @@ function AdminDashboardPage() {
   useEffect(() => {
     getDashboardSummary()
       .then((response) => setSummary(response.data))
-      .catch(() => setSummary(null));
+      .catch(() => setSummary(null))
+      .finally(() => setSummaryLoading(false));
   }, []);
 
   const stats = [
@@ -551,14 +693,18 @@ function AdminDashboardPage() {
         </NavLink>
       </div>
 
-      <div className="dashboard-stats">
+      <div className="dashboard-stats" aria-busy={summaryLoading}>
         {stats.map(({ label, value, icon: Icon, tone }) => (
           <article key={label} className="metric-card">
             <div className="metric-top">
               <span>{label}</span>
               <span className={`metric-icon ${tone}`}><Icon size={17} /></span>
             </div>
-            <p className="metric-value">{value.toLocaleString()}</p>
+            <p className="metric-value">
+              {summaryLoading
+                ? <span className="portal-skeleton-value" aria-hidden="true" />
+                : <PortalCountUp value={value} aria-label={`${value.toLocaleString()} ${label.toLowerCase()}`} />}
+            </p>
             <div className="metric-caption"><ArrowDownRight size={13} /> From current institute records</div>
           </article>
         ))}

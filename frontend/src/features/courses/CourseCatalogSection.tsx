@@ -1,7 +1,8 @@
 import { AlertCircle, ArrowRight, BookOpen, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { routes } from '../../routes/paths';
-import { CourseCard } from './CourseCard';
+import { Reveal } from '../../components/animations/Reveal';
+import { CourseCatalogGrid } from './CourseCatalogGrid';
 import type { CourseItem } from './types';
 
 type CourseCatalogSectionProps = {
@@ -14,15 +15,15 @@ type CourseCatalogSectionProps = {
 export function CourseCatalogSection({ courses, loading, error, onRetry }: CourseCatalogSectionProps) {
   return (
     <section className="public-section !px-0" aria-labelledby="trending-courses-title">
-      <div className="public-section-heading">
+      <Reveal className="public-section-heading">
         <div>
           <p className="page-eyebrow">Find your next skill</p>
           <h2 id="trending-courses-title">Trending courses</h2>
           <p>Explore our hands-on programs and open each syllabus to see what you’ll learn.</p>
         </div>
         <Link to={routes.courses} className="panel-link">View all courses <ArrowRight size={14} /></Link>
-      </div>
-      <div className="syllabus-course-grid" aria-busy={loading}>
+      </Reveal>
+      <div className={loading ? 'syllabus-course-grid' : 'course-catalog-content'} aria-busy={loading}>
         {loading ? (
           <>
             <p className="sr-only" role="status">Loading trending courses</p>
@@ -46,7 +47,7 @@ export function CourseCatalogSection({ courses, loading, error, onRetry }: Cours
             </button>
           </div>
         ) : courses.length ? (
-          courses.map((course) => <CourseCard key={course.id} course={course} />)
+          <CourseCatalogGrid courses={courses} />
         ) : (
           <div className="course-catalog-state course-catalog-empty" role="status">
             <span className="course-catalog-state-icon"><BookOpen size={20} /></span>
