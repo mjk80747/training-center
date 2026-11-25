@@ -6,8 +6,8 @@ type ButtonProps = HTMLMotionProps<"button"> & {
 
 export function Button({ variant = 'primary', className = '', ...props }: ButtonProps) {
   const styles = variant === 'primary'
-    ? 'bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500 text-white shadow-md shadow-violet-950/15 hover:brightness-105 focus-visible:outline-violet-400'
-    : 'border border-violet-200 bg-white text-slate-800 hover:border-violet-300 hover:bg-violet-50 focus-visible:outline-violet-400';
+    ? 'border border-[#2563EB] bg-[#2563EB] text-white shadow-md shadow-blue-950/15 hover:border-[#1D4ED8] hover:bg-[#1D4ED8] active:border-[#1E40AF] active:bg-[#1E40AF] focus-visible:outline-[#2563EB]'
+    : 'border border-blue-200 bg-white text-slate-800 hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-[#2563EB]';
 
   return (
     <motion.button

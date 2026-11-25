@@ -219,7 +219,7 @@ class AuthApiTests(APITestCase):
         self.assertEqual(refresh.status_code, 401)
 
     def test_resend_verification_sends_new_code(self):
-        with patch('apps.accounts.views.secrets.randbelow', side_effect=[123456, 654321]):
+        with patch('apps.accounts.verification.secrets.randbelow', side_effect=[123456, 654321]):
             self.client.post(reverse('register'), self.registration_data, format='json')
             original_code = re.search(r'\b\d{6}\b', mail.outbox[0].body).group()
             response = self.client.post(reverse('resend-verification'), {
@@ -233,7 +233,7 @@ class AuthApiTests(APITestCase):
         self.assertEqual(EmailVerificationCode.objects.get(user=user).attempts, 0)
 
     def test_password_reset_request_emails_hashed_code_without_returning_it(self):
-        with patch('apps.accounts.views.secrets.randbelow', return_value=123456):
+        with patch('apps.accounts.verification.secrets.randbelow', return_value=123456):
             response = self.client.post(reverse('password-forgot'), {
                 'email': self.admin.email,
             }, format='json')
@@ -261,7 +261,7 @@ class AuthApiTests(APITestCase):
         self.assertEqual(len(mail.outbox), 1)
 
     def test_valid_password_reset_code_changes_password_and_cannot_be_reused(self):
-        with patch('apps.accounts.views.secrets.randbelow', return_value=654321):
+        with patch('apps.accounts.verification.secrets.randbelow', return_value=654321):
             self.client.post(reverse('password-forgot'), {'email': self.admin.email}, format='json')
         code = re.search(r'\b\d{6}\b', mail.outbox[0].body).group()
         reset_data = {
@@ -281,7 +281,7 @@ class AuthApiTests(APITestCase):
         self.assertEqual(reused.status_code, 400)
 
     def test_invalid_password_reset_code_is_counted(self):
-        with patch('apps.accounts.views.secrets.randbelow', return_value=654321):
+        with patch('apps.accounts.verification.secrets.randbelow', return_value=654321):
             self.client.post(reverse('password-forgot'), {'email': self.admin.email}, format='json')
         response = self.client.post(reverse('password-reset'), {
             'email': self.admin.email,
@@ -293,7 +293,7 @@ class AuthApiTests(APITestCase):
         self.assertEqual(PasswordResetCode.objects.get(user=self.admin).attempts, 1)
 
     def test_expired_password_reset_code_is_rejected(self):
-        with patch('apps.accounts.views.secrets.randbelow', return_value=654321):
+        with patch('apps.accounts.verification.secrets.randbelow', return_value=654321):
             self.client.post(reverse('password-forgot'), {'email': self.admin.email}, format='json')
         reset_record = PasswordResetCode.objects.get(user=self.admin)
         reset_record.expires_at = timezone.now() - timedelta(seconds=1)

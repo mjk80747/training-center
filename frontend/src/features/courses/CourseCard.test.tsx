@@ -92,6 +92,7 @@ describe('CourseCard Component', () => {
     renderCard();
 
     expect(screen.getByText('₹6,999')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /full course details/i }).getAttribute('href')).toBe('/courses/PFS');
     const enquireLink = screen.getByRole('link', { name: /Enquire about Python Full Stack/i });
     expect(enquireLink.getAttribute('href')).toContain('/contact?course=Python%20Full%20Stack');
   });

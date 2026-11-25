@@ -36,7 +36,7 @@ class Offer(models.Model):
 
 
 class SiteSetting(models.Model):
-    institute_name = models.CharField(max_length=255, default='JK IT SOLUTIONS')
+    institute_name = models.CharField(max_length=255, default='KSR IT SOLUTIONS')
     contact_email = models.EmailField(blank=True)
     contact_phone = models.CharField(max_length=30, blank=True)
     address = models.TextField(blank=True)

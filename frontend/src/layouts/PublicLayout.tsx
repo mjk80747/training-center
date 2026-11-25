@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { Mail, MapPin, Menu, Phone, ShieldCheck, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { instituteName } from '../lib/config';
+import { instituteContact, instituteName } from '../lib/config';
 import { BrandLogo } from '../components/BrandLogo';
 import { RouteTransition } from '../components/RouteTransition';
+import { WhatsAppWidget } from '../components/WhatsAppWidget';
 import { routes } from '../routes/paths';
 
 export function PublicLayout() {
@@ -39,9 +40,10 @@ export function PublicLayout() {
     { name: 'Courses', path: routes.courses },
     { name: 'Contact', path: routes.contact },
   ];
+  const isAuthRoute = ['/login', '/register', '/verify-email', '/forgot-password'].includes(location.pathname);
 
   return (
-    <div className={`public-layout min-h-screen${['/login', '/register', '/verify-email', '/forgot-password'].includes(location.pathname) ? ' auth-route' : ''}`}>
+    <div className={`public-layout min-h-screen${isAuthRoute ? ' auth-route' : ''}`}>
       <header className="public-header sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/80 shadow-sm backdrop-blur-md transition-all">
         <nav className="public-nav mx-auto flex h-16 max-w-[1240px] items-center justify-between px-3 sm:px-6 md:h-20 lg:px-8">
           <Link to={routes.home} className="public-brand flex items-center gap-2 min-w-0">
@@ -211,7 +213,7 @@ export function PublicLayout() {
               <BrandLogo alt={instituteName} className="site-footer-brand-row" />
             </div>
             <p>
-              Industry-focused technical training for B.Tech students — 30% theory, 70% practical, every single class.
+              Practical technology training with 30% theory and 70% practical learning.
             </p>
           </div>
 
@@ -222,6 +224,9 @@ export function PublicLayout() {
               <li><Link to={routes.about}>About</Link></li>
               <li><Link to={routes.courses}>Courses</Link></li>
               <li><Link to={routes.contact}>Contact</Link></li>
+              <li><Link to={routes.privacy}>Privacy Policy</Link></li>
+              <li><Link to={routes.terms}>Terms of Use</Link></li>
+              <li><Link to={routes.refunds}>Cancellation &amp; Refunds</Link></li>
             </ul>
           </div>
 
@@ -239,15 +244,15 @@ export function PublicLayout() {
             <ul>
               <li>
                 <MapPin size={15} aria-hidden="true" />
-                <span>Lakmipuram, Tirupati, Andhra Pradesh</span>
+                <span>{instituteContact.address}</span>
               </li>
               <li>
                 <Phone size={15} aria-hidden="true" />
-                <a href="tel:+919550579055">9550579055</a>
+                <a href={`tel:${instituteContact.phone.replace(/\s/g, '')}`}>{instituteContact.phone}</a>
               </li>
               <li>
                 <Mail size={15} aria-hidden="true" />
-                <a href="mailto:ksr95505@gmail.com">ksr95505@gmail.com</a>
+                <a href={`mailto:${instituteContact.email}`}>{instituteContact.email}</a>
               </li>
             </ul>
           </div>
@@ -255,6 +260,7 @@ export function PublicLayout() {
 
         <div className="site-footer-bottom">© {new Date().getFullYear()} {instituteName}. All rights reserved.</div>
       </footer>
+      {!isAuthRoute ? <WhatsAppWidget /> : null}
     </div>
   );
 }

@@ -38,7 +38,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
 
 class InstalmentViewSet(viewsets.ModelViewSet):
-    queryset = Instalment.objects.select_related('enrolment').all()
+    queryset = Instalment.objects.select_related('enrolment').order_by('pk')
     serializer_class = InstalmentSerializer
     permission_classes = [IsAdminOrStudentReadOnly]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]

@@ -36,6 +36,20 @@ describe('usePublicCourses', () => {
     });
   });
 
+  it('requests full details for only the selected course', async () => {
+    vi.mocked(listCourses).mockResolvedValue({
+      data: { count: 1, results: [{ id: 1, code: 'PYCORE' }] },
+    } as AxiosResponse);
+
+    const { result } = renderHook(() => usePublicCourses('PYCORE'));
+
+    await waitFor(() => expect(result.current.courses).toHaveLength(1));
+    expect(listCourses).toHaveBeenCalledWith({
+      signal: expect.any(AbortSignal),
+      params: { code: 'PYCORE' },
+    });
+  });
+
   it('reports an unavailable backend and retries the course request', async () => {
     vi.mocked(listCourses)
       .mockRejectedValueOnce(new axios.AxiosError('Network Error', 'ERR_NETWORK'))

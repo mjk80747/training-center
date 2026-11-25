@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
@@ -99,6 +99,7 @@ class RoleAccessApiTests(TestCase):
     def sign_in_as(self, user):
         self.client.force_authenticate(user=user)
 
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
     def test_counsellor_can_manage_admissions_but_not_finance_or_settings(self):
         self.sign_in_as(self.counsellor)
 
@@ -128,9 +129,11 @@ class RoleAccessApiTests(TestCase):
         )
         conversion = self.client.post(f'/api/v1/leads/{lead.id}/convert/', {}, format='json')
         self.assertEqual(conversion.status_code, 200)
-        self.assertTrue(
-            StudentProfile.objects.filter(user__email='prospective.student@example.com').exists()
-        )
+        converted_user = User.objects.get(email='prospective.student@example.com')
+        self.assertTrue(StudentProfile.objects.filter(user=converted_user).exists())
+        self.assertFalse(converted_user.is_active)
+        self.assertFalse(converted_user.email_verified)
+        self.assertFalse(converted_user.has_usable_password())
         self.assertEqual(
             self.client.post('/api/v1/batches/', {'batch_code': 'DA-001'}).status_code,
             403,

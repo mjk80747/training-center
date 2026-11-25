@@ -1,5 +1,4 @@
 import logging
-import secrets
 import smtplib
 from datetime import timedelta
 
@@ -31,6 +30,7 @@ from .serializers import (
     ResetPasswordSerializer,
     UserSerializer,
 )
+from .verification import new_verification_code, save_verification_code, send_verification_email
 
 logger = logging.getLogger(__name__)
 
@@ -39,46 +39,6 @@ class VerificationEmailDeliveryError(APIException):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     default_detail = 'Verification email could not be sent. Please try again later.'
     default_code = 'email_delivery_failed'
-
-
-def _new_verification_code():
-    return f'{secrets.randbelow(1_000_000):06d}'
-
-
-def _save_verification_code(user, code, sent_at):
-    return EmailVerificationCode.objects.update_or_create(
-        user=user,
-        defaults={
-            'code_hash': make_password(code),
-            'expires_at': sent_at + timedelta(minutes=settings.EMAIL_VERIFICATION_CODE_TTL_MINUTES),
-            'last_sent_at': sent_at,
-            'attempts': 0,
-            'consumed_at': None,
-        },
-    )[0]
-
-
-def _send_verification_email(user, code):
-    try:
-        sent = send_mail(
-            subject='Verify your email address',
-            message=(
-                f'Your {settings.INSTITUTE_NAME} verification code is {code}.\n\n'
-                f'This code expires in {settings.EMAIL_VERIFICATION_CODE_TTL_MINUTES} minutes. '
-                'If you did not create an account, you can ignore this email.'
-            ),
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[user.email],
-            fail_silently=False,
-        )
-    except (ImproperlyConfigured, OSError, smtplib.SMTPException, ValueError):
-        logger.exception('Could not send verification email for user_id=%s', user.pk)
-        return False
-
-    if sent != 1:
-        logger.error('Verification email backend did not deliver a message for user_id=%s', user.pk)
-        return False
-    return True
 
 
 def _send_password_reset_email(user, code):
@@ -126,14 +86,14 @@ class AuthViewSet(viewsets.ViewSet):
         try:
             with transaction.atomic():
                 user = serializer.save()
-                code = _new_verification_code()
-                _save_verification_code(user, code, timezone.now())
+                code = new_verification_code()
+                save_verification_code(user, code, timezone.now())
         except IntegrityError as error:
             raise serializers.ValidationError({
                 'email': ['An account with this email already exists.'],
             }) from error
 
-        if not _send_verification_email(user, code):
+        if not send_verification_email(user, code):
             raise VerificationEmailDeliveryError()
 
         return Response(
@@ -234,12 +194,12 @@ class AuthViewSet(viewsets.ViewSet):
                 now = timezone.now()
                 cooldown = timedelta(seconds=settings.EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS)
                 if verification is not None and now - verification.last_sent_at >= cooldown:
-                    code = _new_verification_code()
-                    _save_verification_code(user, code, now)
+                    code = new_verification_code()
+                    save_verification_code(user, code, now)
                 else:
                     code = None
 
-            if code is not None and not _send_verification_email(user, code):
+            if code is not None and not send_verification_email(user, code):
                 raise VerificationEmailDeliveryError()
 
         return Response(
@@ -331,7 +291,7 @@ class AuthViewSet(viewsets.ViewSet):
                     and now - reset_record.last_sent_at < cooldown
                 )
                 if not cooldown_active:
-                    code = _new_verification_code()
+                    code = new_verification_code()
                     PasswordResetCode.objects.update_or_create(
                         user=user,
                         defaults={

@@ -12,7 +12,7 @@ from .serializers import AnnouncementSerializer, NotificationSerializer
 
 
 class AnnouncementViewSet(viewsets.ModelViewSet):
-    queryset = Announcement.objects.select_related('batch', 'created_by').all()
+    queryset = Announcement.objects.select_related('batch', 'created_by').order_by('pk')
     serializer_class = AnnouncementSerializer
     permission_classes = [IsAdminTrainerOrStudentRead]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
@@ -55,7 +55,7 @@ class AnnouncementViewSet(viewsets.ModelViewSet):
 
 
 class NotificationViewSet(viewsets.ModelViewSet):
-    queryset = Notification.objects.select_related('user').all()
+    queryset = Notification.objects.select_related('user').order_by('pk')
     serializer_class = NotificationSerializer
     permission_classes = [IsAdminTrainerOrStudentRead]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]

@@ -29,7 +29,7 @@ for vercel_host_variable in ('VERCEL_URL', 'VERCEL_PROJECT_PRODUCTION_URL'):
     if vercel_host:
         allowed_hosts.append(vercel_host)
 ALLOWED_HOSTS = list(dict.fromkeys(host.strip() for host in allowed_hosts if host.strip()))
-INSTITUTE_NAME = os.getenv('INSTITUTE_NAME', 'JK IT SOLUTIONS')
+INSTITUTE_NAME = os.getenv('INSTITUTE_NAME', 'KSR IT SOLUTIONS')
 EMAIL_BACKEND = os.getenv(
     'EMAIL_BACKEND',
     'django.core.mail.backends.console.EmailBackend' if DEBUG else 'django.core.mail.backends.smtp.EmailBackend',
@@ -41,6 +41,7 @@ EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'False').lower() in {'1', 'true', 'yes', 'on'}
 EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'False').lower() in {'1', 'true', 'yes', 'on'}
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'KSR IT Solutions <no-reply@techskillinstitute.local>')
+LEADS_NOTIFICATION_EMAIL = os.getenv('LEADS_NOTIFICATION_EMAIL', 'ksr95505@gmail.com')
 EMAIL_VERIFICATION_CODE_TTL_MINUTES = int(os.getenv('EMAIL_VERIFICATION_CODE_TTL_MINUTES', '10'))
 EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS = int(os.getenv('EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS', '60'))
 EMAIL_VERIFICATION_MAX_ATTEMPTS = int(os.getenv('EMAIL_VERIFICATION_MAX_ATTEMPTS', '5'))
@@ -188,6 +189,7 @@ REST_FRAMEWORK = {
     'PAGE_SIZE': 25,
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_THROTTLE_RATES': {
+        'public_enquiry': '5/hour',
         'account_registration': '5/hour',
         'email_verification': '10/hour',
         'verification_resend': '3/hour',

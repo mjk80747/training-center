@@ -67,7 +67,7 @@ function getCourseArt(code: string) {
   return (
     courseArt[code as keyof typeof courseArt] ?? {
       icon: Layers3,
-      kicker: 'CAREER-READY SKILLS',
+      kicker: 'PRACTICAL IT TRAINING',
       accent: 'default',
       level: 'All Levels',
       defaultTech: ['Software Engineering', 'System Design', 'Git'],
@@ -100,6 +100,7 @@ export function CourseCard({ course }: { course: CourseItem }) {
     : courseMeta.defaultTech;
 
   const moduleCount = course.modules?.length ?? course.total_modules ?? 0;
+  const detailsPath = routes.courseDetails(course.code);
   const contactPath = `${routes.contact}?course=${encodeURIComponent(course.name)}`;
 
   return (
@@ -224,6 +225,10 @@ export function CourseCard({ course }: { course: CourseItem }) {
             </motion.div>
           ) : null}
         </AnimatePresence>
+
+        <Link to={detailsPath} className="syllabus-card-details">
+          Full course details <ArrowRight size={14} aria-hidden="true" />
+        </Link>
 
         {/* Footer with Fee and Enquire CTA */}
         <div className="syllabus-course-footer">

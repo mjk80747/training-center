@@ -163,7 +163,7 @@ export function CourseFinderQuiz({ courses }: { courses: CourseItem[] }) {
                     ) : null}
                     <div className="course-quiz-result-actions">
                       <Link
-                        to={`${routes.courses}#course-${recommendedCourse.id}`}
+                        to={routes.courseDetails(recommendedCourse.code)}
                         className="course-quiz-details"
                         onClick={() => setIsOpen(false)}
                       >

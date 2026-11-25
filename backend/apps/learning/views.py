@@ -58,7 +58,7 @@ class LearningMaterialViewSet(viewsets.ModelViewSet):
 
 
 class AssignmentViewSet(viewsets.ModelViewSet):
-    queryset = Assignment.objects.select_related('batch').all()
+    queryset = Assignment.objects.select_related('batch').order_by('pk')
     serializer_class = AssignmentSerializer
     permission_classes = [IsAdminTrainerOrStudentRead]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
@@ -91,7 +91,7 @@ class AssignmentViewSet(viewsets.ModelViewSet):
 
 
 class SubmissionViewSet(viewsets.ModelViewSet):
-    queryset = Submission.objects.select_related('assignment', 'student').all()
+    queryset = Submission.objects.select_related('assignment', 'student').order_by('pk')
     serializer_class = SubmissionSerializer
     permission_classes = [IsAdminTrainerOrStudentRead]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]

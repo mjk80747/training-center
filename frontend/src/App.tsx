@@ -15,6 +15,7 @@ import {
   LoaderCircle,
   Mail,
   MapPin,
+  MessageCircle,
   ExternalLink,
   Pencil,
   Phone,
@@ -34,7 +35,7 @@ import { listCourses } from './api/courses';
 import { getDashboardSummary } from './api/dashboard';
 import { convertLead, createPublicEnquiry, listLeads, updateLead } from './api/leads';
 import { archiveStudent, createStudent, listStudents, updateStudent } from './api/students';
-import { instituteName } from './lib/config';
+import { instituteContact, instituteName, whatsappContactUrl } from './lib/config';
 import { formatPrice } from './lib/format';
 import { normalizeList } from './lib/normalizeList';
 import { PublicLayout } from './layouts/PublicLayout';
@@ -56,6 +57,7 @@ import { usePublicCourses } from './features/courses/usePublicCourses';
 import type { CourseItem } from './features/courses/types';
 import { FaqSection } from './features/faq/FaqSection';
 import { PracticeSessionCard } from './features/home/PracticeSessionCard';
+import { CancellationRefundPolicyPage, PrivacyPolicyPage, TermsPage } from './features/legal/LegalPages';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { routes } from './routes/paths';
 import { getAuthSession } from './store/auth';
@@ -67,6 +69,7 @@ const TrainerLearningPage = lazy(() => import('./features/portals/TrainerLearnin
 const StudentDashboardPage = lazy(() => import('./features/portals/StudentDashboardPage').then(({ StudentDashboardPage: Page }) => ({ default: Page })));
 const StudentLearningPage = lazy(() => import('./features/portals/StudentLearningPage').then(({ StudentLearningPage: Page }) => ({ default: Page })));
 const StudentCertificatesPage = lazy(() => import('./features/portals/StudentCertificatesPage').then(({ StudentCertificatesPage: Page }) => ({ default: Page })));
+const CourseDetailPage = lazy(() => import('./features/courses/CourseDetailPage').then(({ CourseDetailPage: Page }) => ({ default: Page })));
 
 type SummaryItem = {
   total_students: number;
@@ -135,21 +138,26 @@ function HomePage() {
     { label: 'Practical learning', value: '70%', icon: GraduationCap },
     { label: 'Online, offline & hybrid', value: '3 modes', icon: Clock3 },
   ];
+  const classOptions = [
+    { title: 'Class modes', options: ['Online', 'Offline', 'Hybrid'] },
+    { title: 'Weekday times', options: ['6:30–8:30 PM', '7:00–9:00 PM'] },
+    { title: 'Weekend times', options: ['9:00–11:00 AM', '2:00–4:00 PM', '5:00–7:00 PM'] },
+  ];
 
   const whyChooseUs = [
     {
-      title: 'Career-focused training',
-      body: 'Every course is designed to help students gain practical skills that are useful in real job roles and internships.',
+      title: 'Practical technology training',
+      body: 'Learn through structured lessons, hands-on exercises, and practical work aligned with each course.',
       icon: GraduationCap,
     },
     {
-      title: 'Hands-on learning',
-      body: 'We focus on practical assignments, guided exercises, and live project experience rather than just theory.',
+      title: 'A practical learning focus',
+      body: 'Our planned learning balance is 30% theory and 70% practical work.',
       icon: BookOpen,
     },
     {
-      title: 'Support that keeps students moving',
-      body: 'From admission guidance to course mentoring, our team helps students stay confident and focused.',
+      title: 'Course information',
+      body: 'Review course content, fees, durations, and learning modes, or contact admissions with questions.',
       icon: Users,
     },
   ];
@@ -165,10 +173,10 @@ function HomePage() {
         >
           <div className="public-hero-copy">
             <span className="public-hero-kicker"><Sparkles size={13} /> KSR IT SOLUTIONS</span>
-            <h1>Launch a strong IT career with practical training that works.</h1>
+            <h1>Practical IT training to build your technology skills.</h1>
             <p>
-              Learn in-demand technology skills, build confidence with real projects, and grow through guided coaching
-              tailored for students and aspiring professionals.
+              Explore courses in programming, full-stack development, data analytics, and front-end development.
+              Review the syllabus, fees, duration, and available learning modes.
             </p>
             <div className="public-hero-actions">
               <NavLink to="/courses" className="public-primary-action">Get course details <ArrowRight size={15} /></NavLink>
@@ -176,8 +184,8 @@ function HomePage() {
             </div>
             <div className="public-trust-row">
               <span><CheckCircle2 size={14} /> Practical classroom learning</span>
-              <span><CheckCircle2 size={14} /> Expert mentors</span>
-              <span><CheckCircle2 size={14} /> Career-ready training</span>
+              <span><CheckCircle2 size={14} /> 70% practical learning</span>
+              <span><CheckCircle2 size={14} /> Online, offline & hybrid</span>
             </div>
           </div>
           <PracticeSessionCard />
@@ -226,6 +234,44 @@ function HomePage() {
           onRetry={retry}
         />
 
+        <section className="mt-10 rounded-[26px] border border-slate-200 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.04)] sm:p-8" aria-labelledby="class-options-title">
+          <div className="mb-6">
+            <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-slate-400">Plan your classes</p>
+            <h2 id="class-options-title" className="mt-2 text-2xl font-extrabold tracking-[-0.05em] text-slate-900">
+              Class modes and schedules
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Ask admissions to confirm upcoming batch dates and the schedule for your course.
+            </p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {classOptions.map(({ title, options }) => (
+              <div key={title} className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                <h3 className="font-bold text-slate-900">{title}</h3>
+                <ul className="mt-3 space-y-2 text-sm text-slate-600">
+                  {options.map((option) => <li key={option}>{option}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <NavLink
+              to="/contact?message=I%27d%20like%20to%20know%20the%20upcoming%20batch%20dates."
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-800"
+            >
+              Ask about upcoming batches <ArrowRight size={15} />
+            </NavLink>
+            <a
+              href={whatsappContactUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-200 px-4 py-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50"
+            >
+              <MessageCircle size={16} aria-hidden="true" /> WhatsApp admissions
+            </a>
+          </div>
+        </section>
+
         <CourseFinderQuiz courses={courses} />
         <FaqSection />
       </div>
@@ -239,14 +285,14 @@ function AboutPage() {
       <p className="page-eyebrow">Our story</p>
       <h1>About {instituteName}</h1>
       <p className="public-info-intro">
-        We are a modern training institute focused on technology careers, practical learning, and student growth.
+        {instituteName} provides practical technology training for students.
       </p>
 
       <div className="about-card-grid">
         {[
-          ['Our mission', 'To make high-quality digital skills accessible to learners and working professionals.'],
-          ['Our approach', 'Project-based training, mentors, and feedback loops that prepare learners for real jobs.'],
-          ['Our promise', 'Career-focused education with consistent support at every stage of the journey.'],
+          ['Our mission', 'Provide structured IT training that pairs concepts with practical work.'],
+          ['Our approach', 'Our planned learning balance is 30% theory and 70% practical work.'],
+          ['Our courses', 'Explore six programs in full-stack development, programming, data analytics, and front-end development.'],
         ].map(([title, body]) => (
           <div key={title} className="about-card">
             <h2>{title}</h2>
@@ -302,6 +348,7 @@ function ContactPage() {
   const selectedCourse = searchParams.get('course') || '';
   const initialMessage = searchParams.get('message') || '';
   const [submitted, setSubmitted] = useState(false);
+  const [notificationSent, setNotificationSent] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
@@ -316,9 +363,11 @@ function ContactPage() {
     event.preventDefault();
     setLoading(true);
     setError('');
+    setSubmitted(false);
+    setNotificationSent(false);
 
     try {
-      await createPublicEnquiry({
+      const response = await createPublicEnquiry({
         name: form.name,
         mobile: form.mobile,
         email: form.email,
@@ -326,6 +375,7 @@ function ContactPage() {
         message: form.message,
       });
       setSubmitted(true);
+      setNotificationSent(response.data.notification_sent === true);
       setForm({ name: '', mobile: '', email: '', interested_course: '', message: '' });
     } catch (err: any) {
       setError(err?.response?.data?.detail || 'Unable to send your enquiry right now.');
@@ -345,10 +395,18 @@ function ContactPage() {
           <h2>Talk to our admissions team</h2>
           <p>Get guidance on programs, schedules, and the enrolment process.</p>
           <ul className="mt-6 space-y-4 text-slate-200">
-            <li><MapPin size={16} aria-hidden="true" /> Lakshmi Puram Circle, Tirupati, Andhra Pradesh</li>
-            <li>📞 +91 9550579055</li>
-            <li>✉️ ksr95505@gmail.com</li>
+            <li><MapPin size={16} aria-hidden="true" /> {instituteContact.address}</li>
+            <li>📞 <a href={`tel:${instituteContact.phone.replace(/\s/g, '')}`}>{instituteContact.phone}</a></li>
+            <li>✉️ <a href={`mailto:${instituteContact.email}`}>{instituteContact.email}</a></li>
           </ul>
+          <a
+            href={whatsappContactUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800"
+          >
+            <MessageCircle size={16} aria-hidden="true" /> WhatsApp admissions
+          </a>
         </div>
 
         <form onSubmit={handleSubmit} className="public-contact-form">
@@ -399,24 +457,41 @@ function ContactPage() {
             />
           </label>
 
+          <p className="mt-4 text-xs leading-5 text-slate-500">
+            We use your details to respond to your enquiry. Read our{' '}
+            <NavLink className="font-semibold text-brand-700 underline" to={routes.privacy}>Privacy Policy</NavLink>.
+          </p>
+
           {error ? <p className="mt-4 text-sm text-red-600">{error}</p> : null}
 
           <button type="submit" disabled={loading} className="mt-6 w-full rounded-lg bg-brand-700 px-4 py-3 font-semibold text-white hover:bg-brand-800 disabled:opacity-70">
             {loading ? 'Sending enquiry...' : 'Send enquiry'}
           </button>
 
-          {submitted ? <p className="mt-4 text-sm text-green-600">Your enquiry has been recorded. Our team will contact you soon.</p> : null}
+          {submitted ? (
+            notificationSent ? (
+              <p className="mt-4 text-sm text-green-700" role="status">
+                Your enquiry was recorded and an admissions notification was sent. The team will follow up.
+              </p>
+            ) : (
+              <p className="mt-4 text-sm text-amber-800" role="alert">
+                Your enquiry was recorded, but admissions could not be notified by email. Please contact us on{' '}
+                <a href={whatsappContactUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">WhatsApp</a>
+                {' '}or call <a href={`tel:${instituteContact.phone.replace(/\s/g, '')}`} className="font-semibold underline">{instituteContact.phone}</a>.
+              </p>
+            )
+          ) : null}
         </form>
       </div>
       <section className="contact-map-section" aria-labelledby="contact-map-title">
         <div className="contact-map-heading">
           <div>
             <p className="contact-card-eyebrow">Find us in Tirupati</p>
-            <h2 id="contact-map-title">Visit us at Lakshmi Puram Circle</h2>
-            <p>Lakshmi Puram Circle, Tirupati, Andhra Pradesh</p>
+            <h2 id="contact-map-title">Visit us in Tirupati</h2>
+            <p>{instituteContact.address}</p>
           </div>
           <a
-            href="https://www.google.com/maps/search/lakshmi+puram+circle/@13.6198718,79.4219996,15.19z?entry=ttu&g_ep=EgoyMDI2MTAyOC4wIKXMDSoASAFQAw%3D%3D"
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(instituteContact.address)}`}
             target="_blank"
             rel="noreferrer"
             className="contact-map-directions"
@@ -426,8 +501,8 @@ function ContactPage() {
         </div>
         <iframe
           className="contact-map-frame"
-          title="Google Map showing Lakshmi Puram Circle in Tirupati"
-          src="https://www.google.com/maps?q=Lakshmi+Puram+Circle,+Tirupati,+Andhra+Pradesh&output=embed"
+          title={`Google Map showing ${instituteContact.address}`}
+          src={`https://www.google.com/maps?q=${encodeURIComponent(instituteContact.address)}&output=embed`}
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           allowFullScreen
@@ -1306,8 +1381,15 @@ export default function App() {
       <Route element={<PublicLayout />}>
         <Route path={routes.home} element={<HomePage />} />
         <Route path={routes.about} element={<AboutPage />} />
+        <Route
+          path={`${routes.courses}/:courseCode`}
+          element={<Suspense fallback={<p className="course-detail-status">Loading course details…</p>}><CourseDetailPage /></Suspense>}
+        />
         <Route path={routes.courses} element={<CoursesPage />} />
         <Route path={routes.contact} element={<ContactPage />} />
+        <Route path={routes.privacy} element={<PrivacyPolicyPage />} />
+        <Route path={routes.terms} element={<TermsPage />} />
+        <Route path={routes.refunds} element={<CancellationRefundPolicyPage />} />
         <Route path={routes.login} element={<LoginPage />} />
         <Route path={routes.register} element={<RegisterPage />} />
         <Route path={routes.verifyEmail} element={<VerifyEmailPage />} />

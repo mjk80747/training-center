@@ -14,7 +14,7 @@ from .serializers import AttendanceSerializer, BulkAttendanceSerializer
 
 
 class AttendanceViewSet(viewsets.ModelViewSet):
-    queryset = Attendance.objects.select_related('session', 'student').all()
+    queryset = Attendance.objects.select_related('session', 'student').order_by('pk')
     serializer_class = AttendanceSerializer
     permission_classes = [IsAdminTrainerOrStudentRead]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]

@@ -26,7 +26,7 @@ function getCourseLoadError(error: unknown) {
   return `Courses could not be loaded (HTTP ${error.response.status}).${typeof detail === 'string' ? ` ${detail}` : ''}`;
 }
 
-export function usePublicCourses() {
+export function usePublicCourses(courseCode?: string) {
   const [courses, setCourses] = useState<CourseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -37,7 +37,10 @@ export function usePublicCourses() {
     setLoading(true);
     setError('');
 
-    listCourses({ signal: controller.signal })
+    listCourses({
+      signal: controller.signal,
+      ...(courseCode ? { params: { code: courseCode } } : {}),
+    })
       .then((response) => {
         const courses = normalizeList<CourseItem>(response.data);
         courses.sort((a, b) => (
@@ -57,7 +60,7 @@ export function usePublicCourses() {
       });
 
     return () => controller.abort();
-  }, [retryCount]);
+  }, [courseCode, retryCount]);
 
   const retry = useCallback(() => setRetryCount((count) => count + 1), []);
 

@@ -54,6 +54,6 @@ describe('CourseFinderQuiz', () => {
     expect(screen.getByRole('heading', { name: 'Python Full Stack' })).toBeTruthy();
     expect(screen.getByText('5 months')).toBeTruthy();
     expect(screen.getByText('₹6,999')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /view course details/i }).getAttribute('href')).toBe('/courses#course-1');
+    expect(screen.getByRole('link', { name: /view course details/i }).getAttribute('href')).toBe('/courses/PFS');
   });
 });

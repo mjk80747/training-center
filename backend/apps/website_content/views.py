@@ -8,7 +8,7 @@ from .serializers import BannerSerializer, FAQSerializer, OfferSerializer, SiteS
 
 
 class BannerViewSet(viewsets.ModelViewSet):
-    queryset = Banner.objects.all()
+    queryset = Banner.objects.order_by('order', 'pk')
     serializer_class = BannerSerializer
     permission_classes = [IsAdminCounsellorReadOnly]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]

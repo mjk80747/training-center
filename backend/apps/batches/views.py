@@ -98,7 +98,7 @@ class BatchViewSet(viewsets.ModelViewSet):
 
 
 class EnrolmentViewSet(viewsets.ModelViewSet):
-    queryset = Enrolment.objects.select_related('student', 'batch', 'course').all()
+    queryset = Enrolment.objects.select_related('student', 'batch', 'course').order_by('pk')
     serializer_class = EnrolmentSerializer
     permission_classes = [IsAdminCounsellorOrStudentRead]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]

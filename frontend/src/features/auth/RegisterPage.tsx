@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ChevronDown, LockKeyhole, Mail, Phone, School, UserRound } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { routes } from '../../routes/paths';
 import { apiErrorMessage } from './apiErrorMessage';
@@ -401,6 +401,11 @@ export function RegisterPage() {
             </button>
           </div>
         </form>
+
+        <p className="mt-5 text-center text-xs leading-5 text-slate-500">
+          Before registering, review our <Link className="font-semibold text-brand-700 underline" to={routes.privacy}>Privacy Policy</Link>
+          {' '}and <Link className="font-semibold text-brand-700 underline" to={routes.terms}>Terms of Use</Link>.
+        </p>
 
       </section>
     </main>

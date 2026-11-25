@@ -4,29 +4,27 @@ import { instituteName } from '../../lib/config';
 
 const questions = [
   {
-    question: 'How do I know which career path is right for me?',
+    question: 'How are classes structured?',
     answer:
-      'Our career assessment tools and expert guidance help you identify your strengths, interests, and market opportunities to choose the right path.',
+      'The planned two-hour class includes revision, concept instruction, practical work, and time for questions and assignments.',
   },
   {
-    question: 'Where should I search for jobs and internships?',
-    answer:
-      'We provide access to our exclusive job portal, partner company listings, and direct connections with hiring managers from top companies.',
+    question: 'What is the theory and practical learning balance?',
+    answer: 'The planned learning balance is 30% theory and 70% practical work.',
   },
   {
-    question: 'What are the most common interview questions for freshers?',
+    question: 'Which courses are available?',
     answer:
-      'We cover technical questions, behavioral questions, and industry-specific scenarios with detailed preparation materials and mock interviews.',
+      'The catalog includes Python Full Stack, Java Full Stack, Core Python, Core Java, Data Analytics, and Front-End Development.',
   },
   {
-    question: 'How do I prepare for technical interviews?',
+    question: 'Which learning modes are available?',
     answer:
-      'Our structured curriculum includes coding challenges, system design concepts, and hands-on projects that mirror real interview scenarios.',
+      'Online, offline, and hybrid modes are available. Contact admissions to confirm the mode and schedule for a specific batch.',
   },
   {
-    question: 'Which programming languages should I learn first?',
-    answer:
-      'Based on current market demand, we recommend starting with Python or JavaScript, followed by specialized languages based on your career goals.',
+    question: 'Where can I find course fees and durations?',
+    answer: 'Each course page lists its fee, duration, and syllabus.',
   },
 ];
 
@@ -63,19 +61,19 @@ export function FaqSection() {
       <section className="faq-help-banner" aria-labelledby="faq-help-title">
         <CircleHelp className="faq-help-icon" size={28} aria-hidden="true" />
         <h2 id="faq-help-title">Still have questions?</h2>
-        <p>Our training advisors are ready to help you find the right program.</p>
+        <p>Contact admissions for information about courses and schedules.</p>
         <div className="faq-help-actions">
           <NavLink
-            to={`/contact?message=${encodeURIComponent("I'd like to chat with a training advisor about your programs.")}`}
+            to={`/contact?message=${encodeURIComponent("I'd like information about your courses.")}`}
             className="faq-help-primary"
           >
-            Live Chat Now
+            Ask about courses
           </NavLink>
           <NavLink
-            to={`/contact?message=${encodeURIComponent('I need help from the support team.')}`}
+            to={`/contact?message=${encodeURIComponent("I'd like information about course schedules.")}`}
             className="faq-help-secondary"
           >
-            Contact Support
+            Contact admissions
           </NavLink>
         </div>
       </section>

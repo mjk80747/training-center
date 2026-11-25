@@ -1,7 +1,9 @@
 from django.conf import settings
 from django.core.management.base import BaseCommand
+from django.db import transaction
 
 from apps.courses.models import Course, CourseModule
+from apps.courses.syllabus_data import COURSE_SYLLABI
 
 
 COURSE_SEED = [
@@ -63,39 +65,120 @@ COURSE_SEED = [
 
 
 class Command(BaseCommand):
-    help = 'Seed the initial institute courses and modules.'
+    help = 'Seed the initial institute courses and complete curriculum.'
 
     def handle(self, *args, **options):
-        for course_data in COURSE_SEED:
-            course, created = Course.objects.update_or_create(
-                code=course_data['code'],
-                defaults={
-                    'name': course_data['name'],
-                    'description': course_data['description'],
-                    'duration_months': settings.COURSE_DEFAULT_DURATIONS_MONTHS[course_data['code']],
-                    'fee': course_data['fee'],
-                    'learning_mode': course_data['learning_mode'],
-                    'skills_covered': course_data['skills_covered'],
-                    'projects': course_data['projects'],
-                    'status': 'ACTIVE',
-                    'total_modules': 9,
-                },
-            )
+        with transaction.atomic():
+            for course_data in COURSE_SEED:
+                syllabus = COURSE_SYLLABI[course_data['code']]
+                course, created = Course.objects.get_or_create(
+                    code=course_data['code'],
+                    defaults={
+                        'name': course_data['name'],
+                        'description': course_data['description'],
+                        'duration_months': settings.COURSE_DEFAULT_DURATIONS_MONTHS[course_data['code']],
+                        'fee': course_data['fee'],
+                        'learning_mode': course_data['learning_mode'],
+                        'level': syllabus['level'],
+                        'eligibility': syllabus['eligibility'],
+                        'skills_covered': course_data['skills_covered'],
+                        'learning_objectives': syllabus['learning_objectives'],
+                        'learning_outcomes': syllabus['learning_outcomes'],
+                        'career_opportunities': syllabus['career_opportunities'],
+                        'projects': course_data['projects'],
+                        'project_details': syllabus['project_details'],
+                        'status': 'ACTIVE',
+                        'total_modules': len(syllabus['modules']),
+                    },
+                )
+                if not created:
+                    course.level = syllabus['level']
+                    course.eligibility = syllabus['eligibility']
+                    course.learning_objectives = syllabus['learning_objectives']
+                    course.learning_outcomes = syllabus['learning_outcomes']
+                    course.career_opportunities = syllabus['career_opportunities']
+                    course.project_details = syllabus['project_details']
+                    course.total_modules = len(syllabus['modules'])
+                    course.save(update_fields=[
+                        'level',
+                        'eligibility',
+                        'learning_objectives',
+                        'learning_outcomes',
+                        'career_opportunities',
+                        'project_details',
+                        'total_modules',
+                        'updated_at',
+                    ])
 
-            if created:
-                modules = [
-                    'Fundamentals', 'Core Concepts', 'Project Work', 'Advanced Topics', 'Integration',
-                    'Testing', 'Build & Deployment', 'Practical Labs', 'Capstone'
-                ]
-                for index, module_title in enumerate(modules, start=1):
-                    CourseModule.objects.get_or_create(
+                for order, module_data in enumerate(syllabus['modules'], start=1):
+                    topics = self._build_topics(module_data)
+                    topic_names = module_data['topics']
+                    objectives = [
+                        f'Explain the purpose and key concepts of {module_data["title"]}.',
+                        f'Apply {", ".join(topic_names[:3])} to the module exercise.',
+                        f'Test the implementation and explain its use in {module_data["real_world_application"]}',
+                    ]
+                    exercise = module_data['practical_exercise']
+                    duration_hours = max(4, ((len(topic_names) + 2) // 3) * 2)
+
+                    CourseModule.objects.update_or_create(
                         course=course,
-                        order=index,
+                        order=order,
                         defaults={
-                            'title': module_title,
-                            'description': f'{module_title} for {course.name}',
-                            'duration_hours': settings.DEFAULT_CLASS_DURATION_HOURS,
+                            'title': module_data['title'],
+                            'description': module_data['focus'],
+                            'duration_hours': duration_hours,
+                            'learning_objectives': objectives,
+                            'topics': topics,
+                            'practical_exercises': [exercise],
+                            'assignment': f'Submit a tested deliverable: {exercise}',
+                            'completion_criteria': (
+                                'Demonstrate the module objectives in a working deliverable, '
+                                'test representative normal and edge cases, and explain the design choices.'
+                            ),
                         },
                     )
 
-            self.stdout.write(self.style.SUCCESS(f'Processed course: {course.code}'))
+                CourseModule.objects.filter(course=course, order__gt=len(syllabus['modules'])).delete()
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        f'Processed {course.code}: {len(syllabus["modules"])} modules, '
+                        f'{sum(len(module_data["topics"]) for module_data in syllabus["modules"])} topics'
+                    )
+                )
+
+    @staticmethod
+    def _build_topics(module_data):
+        lesson = module_data['focus']
+        exercise = module_data['practical_exercise']
+        application = module_data['real_world_application']
+        topics = []
+
+        for title in module_data['topics']:
+            subtopics = [
+                part.strip()[:1].upper() + part.strip()[1:]
+                for part in title.replace(' and ', '|').replace(', ', '|').split('|')
+                if part.strip()
+            ]
+            if len(subtopics) == 1:
+                subtopics.extend([
+                    f'{title}: core behavior and terminology',
+                    f'{title}: validation, edge cases, and testing',
+                ])
+
+            topics.append({
+                'title': title,
+                'explanation': (
+                    f'{title} is studied as part of this module: {lesson} '
+                    f'Learners examine how it behaves, where it is useful, and how to verify it through practice.'
+                ),
+                'subtopics': subtopics,
+                'examples': [f'{exercise} Focus the implementation on the {title.lower()} concepts.'],
+                'applications': [application],
+                'exercises': [f'Apply {title} to the module exercise and record test cases for normal and boundary inputs.'],
+                'interview_questions': [
+                    f'Explain {title}, describe an important behavior or trade-off, and give a practical use case.'
+                ],
+            })
+
+        return topics

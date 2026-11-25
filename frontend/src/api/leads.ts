@@ -8,6 +8,12 @@ export type PublicEnquiry = {
   message: string;
 };
 
+export type PublicEnquiryResponse = {
+  detail: string;
+  lead_id: number;
+  notification_sent: boolean;
+};
+
 export function listLeads() {
   return apiClient.get('/leads/');
 }
@@ -21,5 +27,5 @@ export function convertLead(leadId: number) {
 }
 
 export function createPublicEnquiry(enquiry: PublicEnquiry) {
-  return apiClient.post('/leads/public_enquiry/', enquiry);
+  return apiClient.post<PublicEnquiryResponse>('/leads/public_enquiry/', enquiry);
 }
