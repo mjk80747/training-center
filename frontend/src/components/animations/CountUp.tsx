@@ -1,6 +1,7 @@
 import { useRef, type HTMLAttributes } from 'react';
 import { useGSAP } from '@gsap/react';
 import { countUp, formatCountUpValue, useReducedMotion } from '../../lib/animations';
+import { useDeviceCapability } from '../../lib/useDeviceCapability';
 
 export interface CountUpProps extends HTMLAttributes<HTMLSpanElement> {
   from?: number;
@@ -24,15 +25,24 @@ export function CountUp({
 }: CountUpProps) {
   const elementRef = useRef<HTMLSpanElement>(null);
   const reducedMotion = useReducedMotion();
+  const { isMobile, isLowPower } = useDeviceCapability();
 
   useGSAP(() => {
     const element = elementRef.current;
     if (element) {
-      countUp(element, { from, to, duration, decimals, prefix, suffix, start });
+      countUp(element, {
+        from,
+        to,
+        duration: isMobile || isLowPower ? Math.min(duration, 0.5) : duration,
+        decimals,
+        prefix,
+        suffix,
+        start,
+      });
     }
   }, {
     scope: elementRef,
-    dependencies: [reducedMotion, from, to, duration, decimals, prefix, suffix, start],
+    dependencies: [reducedMotion, isMobile, isLowPower, from, to, duration, decimals, prefix, suffix, start],
     revertOnUpdate: true,
   });
 

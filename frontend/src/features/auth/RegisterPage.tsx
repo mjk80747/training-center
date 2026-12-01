@@ -1,9 +1,10 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, ChevronDown, LockKeyhole, Mail, Phone, School, UserRound } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { routes } from '../../routes/paths';
+import { useDeviceCapability } from '../../lib/useDeviceCapability';
 import { apiErrorMessage } from './apiErrorMessage';
 import { AuthIntroPanel } from './AuthIntroPanel';
 import { AuthPageHeader } from './AuthPageHeader';
@@ -45,9 +46,18 @@ const initialForm: RegistrationForm = {
   confirmPassword: '',
 };
 
+function FieldError({ id, message }: { id: string; message: string | undefined }) {
+  return (
+    <p id={id} className="student-field-error" aria-live="polite" aria-hidden={!message}>
+      {message || '\u00a0'}
+    </p>
+  );
+}
+
 export function RegisterPage() {
   const navigate = useNavigate();
-  const reduceMotion = useReducedMotion();
+  const { isMobile, isLowPower, prefersReducedMotion } = useDeviceCapability();
+  const reduceMotion = prefersReducedMotion || isLowPower;
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<RegistrationForm>(initialForm);
   const [error, setError] = useState('');
@@ -188,7 +198,7 @@ export function RegisterPage() {
               initial={reduceMotion ? false : { opacity: 0, x: 14 }}
               animate={{ opacity: 1, x: 0 }}
               exit={reduceMotion ? { opacity: 1 } : { opacity: 0, x: -10 }}
-              transition={{ duration: reduceMotion ? 0.01 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: reduceMotion ? 0.01 : isMobile ? 0.12 : 0.22, ease: [0.22, 1, 0.36, 1] }}
             >
             {step === 1 ? (
               <>
@@ -197,13 +207,14 @@ export function RegisterPage() {
                 <input
                   id="fullName"
                   type="text"
+                  autoComplete="name"
                   placeholder="Enter your full name"
                   value={form.fullName}
                   onChange={updateField('fullName')}
                   aria-invalid={Boolean(fieldErrors.fullName)}
                   aria-describedby={fieldErrors.fullName ? 'fullName-error' : undefined}
                 />
-                {fieldErrors.fullName ? <p id="fullName-error" className="student-field-error">{fieldErrors.fullName}</p> : null}
+                <FieldError id="fullName-error" message={fieldErrors.fullName} />
               </div>
 
               <div className="student-auth-grid">
@@ -212,13 +223,14 @@ export function RegisterPage() {
                   <input
                     id="email"
                     type="email"
+                    autoComplete="email"
                     placeholder="Enter your email"
                     value={form.email}
                     onChange={updateField('email')}
                     aria-invalid={Boolean(fieldErrors.email)}
                     aria-describedby={fieldErrors.email ? 'email-error' : undefined}
                   />
-                  {fieldErrors.email ? <p id="email-error" className="student-field-error">{fieldErrors.email}</p> : null}
+                  <FieldError id="email-error" message={fieldErrors.email} />
                 </div>
                 <div className="student-auth-field">
                   <label htmlFor="mobile"><Phone size={12} aria-hidden="true" /> Mobile number</label>
@@ -226,13 +238,14 @@ export function RegisterPage() {
                     id="mobile"
                     type="tel"
                     inputMode="numeric"
+                    autoComplete="tel"
                     placeholder="Enter mobile number"
                     value={form.mobile}
                     onChange={updateField('mobile')}
                     aria-invalid={Boolean(fieldErrors.mobile)}
                     aria-describedby={fieldErrors.mobile ? 'mobile-error' : undefined}
                   />
-                  {fieldErrors.mobile ? <p id="mobile-error" className="student-field-error">{fieldErrors.mobile}</p> : null}
+                  <FieldError id="mobile-error" message={fieldErrors.mobile} />
                 </div>
               </div>
 
@@ -241,13 +254,14 @@ export function RegisterPage() {
                 <input
                   id="college"
                   type="text"
+                  autoComplete="organization"
                   placeholder="Enter your college name"
                   value={form.college}
                   onChange={updateField('college')}
                   aria-invalid={Boolean(fieldErrors.college)}
                   aria-describedby={fieldErrors.college ? 'college-error' : undefined}
                 />
-                {fieldErrors.college ? <p id="college-error" className="student-field-error">{fieldErrors.college}</p> : null}
+                <FieldError id="college-error" message={fieldErrors.college} />
               </div>
 
               <div className="student-auth-grid">
@@ -266,7 +280,7 @@ export function RegisterPage() {
                     ))}
                   </select>
                   <ChevronDown size={18} aria-hidden="true" className="student-auth-select-icon" />
-                  {fieldErrors.branch ? <p id="branch-error" className="student-field-error">{fieldErrors.branch}</p> : null}
+                  <FieldError id="branch-error" message={fieldErrors.branch} />
                 </div>
 
                 <div className="student-auth-field student-auth-select-wrap">
@@ -284,7 +298,7 @@ export function RegisterPage() {
                     ))}
                   </select>
                   <ChevronDown size={18} aria-hidden="true" className="student-auth-select-icon" />
-                  {fieldErrors.year ? <p id="year-error" className="student-field-error">{fieldErrors.year}</p> : null}
+                  <FieldError id="year-error" message={fieldErrors.year} />
                 </div>
               </div>
               </>
@@ -306,7 +320,7 @@ export function RegisterPage() {
                     ))}
                   </select>
                   <ChevronDown size={18} aria-hidden="true" className="student-auth-select-icon" />
-                  {fieldErrors.course ? <p id="course-error" className="student-field-error">{fieldErrors.course}</p> : null}
+                  <FieldError id="course-error" message={fieldErrors.course} />
                 </div>
                 <div className="student-auth-field student-auth-select-wrap">
                   <label htmlFor="classMode">Class mode</label>
@@ -323,7 +337,7 @@ export function RegisterPage() {
                     ))}
                   </select>
                   <ChevronDown size={18} aria-hidden="true" className="student-auth-select-icon" />
-                  {fieldErrors.classMode ? <p id="classMode-error" className="student-field-error">{fieldErrors.classMode}</p> : null}
+                  <FieldError id="classMode-error" message={fieldErrors.classMode} />
                 </div>
 
                 <div className="student-auth-field student-auth-select-wrap">
@@ -341,7 +355,7 @@ export function RegisterPage() {
                     ))}
                   </select>
                   <ChevronDown size={18} aria-hidden="true" className="student-auth-select-icon" />
-                  {fieldErrors.preferredSlot ? <p id="preferredSlot-error" className="student-field-error">{fieldErrors.preferredSlot}</p> : null}
+                  <FieldError id="preferredSlot-error" message={fieldErrors.preferredSlot} />
                 </div>
               </div>
 
@@ -358,7 +372,7 @@ export function RegisterPage() {
                 aria-invalid={Boolean(fieldErrors.password)}
                 aria-describedby={fieldErrors.password ? 'password-error' : undefined}
               />
-              {fieldErrors.password ? <p id="password-error" className="student-field-error">{fieldErrors.password}</p> : null}
+              <FieldError id="password-error" message={fieldErrors.password} />
 
               <PasswordField
                 label="Confirm password"
@@ -373,13 +387,15 @@ export function RegisterPage() {
                 aria-invalid={Boolean(fieldErrors.confirmPassword)}
                 aria-describedby={fieldErrors.confirmPassword ? 'confirmPassword-error' : undefined}
               />
-              {fieldErrors.confirmPassword ? <p id="confirmPassword-error" className="student-field-error">{fieldErrors.confirmPassword}</p> : null}
+              <FieldError id="confirmPassword-error" message={fieldErrors.confirmPassword} />
               </>
             )}
             </motion.div>
           </AnimatePresence>
 
-          {error ? <p className="student-form-error" role="alert">{error}</p> : null}
+          <p className="student-form-error" role={error ? 'alert' : undefined} aria-live="polite" aria-hidden={!error}>
+            {error || '\u00a0'}
+          </p>
 
           <div className="student-auth-action-row">
             {step === 2 ? (

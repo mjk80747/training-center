@@ -27,7 +27,7 @@ import {
   UserRoundPlus,
   Wallet,
 } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { listBatches } from './api/batches';
 import { listCourses } from './api/courses';
@@ -37,7 +37,7 @@ import { archiveStudent, createStudent, listStudents, updateStudent } from './ap
 import { instituteContact, instituteName, whatsappContactUrl } from './lib/config';
 import { formatPrice } from './lib/format';
 import { normalizeList } from './lib/normalizeList';
-import { useReducedMotion as useReducedMotionPreference } from './lib/reducedMotion';
+import { useDeviceCapability } from './lib/useDeviceCapability';
 import { PublicLayout } from './layouts/PublicLayout';
 import type { PublicLayoutOutletContext } from './layouts/PublicLayout';
 import { AdminLayout } from './layouts/AdminLayout';
@@ -46,17 +46,10 @@ import { TrainerLayout } from './layouts/TrainerLayout';
 import { Reveal } from './components/animations/Reveal';
 import { StaggerGroup } from './components/animations/StaggerGroup';
 import { PortalCountUp } from './components/animations/PortalCountUp';
-import { LoginPage } from './features/auth/LoginPage';
-import { RegisterPage } from './features/auth/RegisterPage';
-import { VerifyEmailPage } from './features/auth/VerifyEmailPage';
-import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage';
 import { apiErrorMessage } from './features/auth/apiErrorMessage';
 import { CourseCatalogGrid } from './features/courses/CourseCatalogGrid';
 import { CourseCatalogSection } from './features/courses/CourseCatalogSection';
 import { CourseFinderQuiz } from './features/courses/CourseFinderQuiz';
-import { AdminCoursesPage } from './features/courses/AdminCoursesPage';
-import { AdminFeesPage } from './features/fees/AdminFeesPage';
-import { StudentFeesPage } from './features/fees/StudentFeesPage';
 import { usePublicCourses } from './features/courses/usePublicCourses';
 import type { CourseItem } from './features/courses/types';
 import { FaqSection } from './features/faq/FaqSection';
@@ -76,6 +69,13 @@ const StudentDashboardPage = lazy(() => import('./features/portals/StudentDashbo
 const StudentLearningPage = lazy(() => import('./features/portals/StudentLearningPage').then(({ StudentLearningPage: Page }) => ({ default: Page })));
 const StudentCertificatesPage = lazy(() => import('./features/portals/StudentCertificatesPage').then(({ StudentCertificatesPage: Page }) => ({ default: Page })));
 const CourseDetailPage = lazy(() => import('./features/courses/CourseDetailPage').then(({ CourseDetailPage: Page }) => ({ default: Page })));
+const LoginPage = lazy(() => import('./features/auth/LoginPage').then(({ LoginPage: Page }) => ({ default: Page })));
+const RegisterPage = lazy(() => import('./features/auth/RegisterPage').then(({ RegisterPage: Page }) => ({ default: Page })));
+const VerifyEmailPage = lazy(() => import('./features/auth/VerifyEmailPage').then(({ VerifyEmailPage: Page }) => ({ default: Page })));
+const ForgotPasswordPage = lazy(() => import('./features/auth/ForgotPasswordPage').then(({ ForgotPasswordPage: Page }) => ({ default: Page })));
+const AdminCoursesPage = lazy(() => import('./features/courses/AdminCoursesPage').then(({ AdminCoursesPage: Page }) => ({ default: Page })));
+const AdminFeesPage = lazy(() => import('./features/fees/AdminFeesPage').then(({ AdminFeesPage: Page }) => ({ default: Page })));
+const StudentFeesPage = lazy(() => import('./features/fees/StudentFeesPage').then(({ StudentFeesPage: Page }) => ({ default: Page })));
 const Hero3D = lazy(() => import('./components/hero/Hero3D').then(({ Hero3D: Scene }) => ({ default: Scene })));
 
 type SummaryItem = {
@@ -138,14 +138,13 @@ type StudentItem = {
 
 function HomePage() {
   const { courses, loading, error, retry } = usePublicCourses();
-  const reduceMotion = useReducedMotion();
-  const reducedMotionPreference = useReducedMotionPreference();
+  const { isMobile, isLowPower, prefersReducedMotion } = useDeviceCapability();
   const { preloaderComplete } = useOutletContext<PublicLayoutOutletContext>();
   const homeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = homeRef.current;
-    if (!root || reduceMotion || typeof IntersectionObserver === 'undefined') return;
+    if (!root || isMobile || isLowPower || prefersReducedMotion || typeof IntersectionObserver === 'undefined') return;
 
     let cancelled = false;
     let observer: IntersectionObserver | undefined;
@@ -177,11 +176,11 @@ function HomePage() {
       observer?.disconnect();
       revertAnimations?.();
     };
-  }, [reduceMotion]);
+  }, [isMobile, isLowPower, prefersReducedMotion]);
 
   useEffect(() => {
     const root = homeRef.current;
-    if (!root || !preloaderComplete || reduceMotion || reducedMotionPreference) return undefined;
+    if (!root || !preloaderComplete || isMobile || isLowPower || prefersReducedMotion) return undefined;
 
     let cancelled = false;
     let revertAnimations: (() => void) | undefined;
@@ -213,7 +212,7 @@ function HomePage() {
       cancelled = true;
       revertAnimations?.();
     };
-  }, [preloaderComplete, reduceMotion, reducedMotionPreference]);
+  }, [preloaderComplete, isMobile, isLowPower, prefersReducedMotion]);
 
   const classOptions = [
     { title: 'Class modes', options: ['Online', 'Offline', 'Hybrid'] },
@@ -263,9 +262,13 @@ function HomePage() {
               <span><CheckCircle2 size={14} /> Online, offline & hybrid</span>
             </div>
           </div>
-          <Suspense fallback={<div className="hero3d-layer"><div className="hero3d-fallback" aria-hidden="true" /></div>}>
-            <Hero3D />
-          </Suspense>
+          {isMobile || isLowPower || prefersReducedMotion
+            ? <div className="hero3d-layer"><div className="hero3d-fallback" aria-hidden="true" /></div>
+            : (
+              <Suspense fallback={<div className="hero3d-layer"><div className="hero3d-fallback" aria-hidden="true" /></div>}>
+                <Hero3D />
+              </Suspense>
+            )}
         </section>
 
         <Ticker />
@@ -555,6 +558,8 @@ function ContactPage() {
             <label className="block text-sm font-medium text-slate-700">
               Full name
               <input
+                type="text"
+                autoComplete="name"
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-brand-600"
                 value={form.name}
                 onChange={(event) => setForm({ ...form, name: event.target.value })}
@@ -564,6 +569,9 @@ function ContactPage() {
             <label className="block text-sm font-medium text-slate-700">
               Phone
               <input
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-brand-600"
                 value={form.mobile}
                 onChange={(event) => setForm({ ...form, mobile: event.target.value })}
@@ -575,6 +583,7 @@ function ContactPage() {
             Email
             <input
               type="email"
+              autoComplete="email"
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-brand-600"
               value={form.email}
               onChange={(event) => setForm({ ...form, email: event.target.value })}
@@ -603,7 +612,9 @@ function ContactPage() {
             <NavLink className="font-semibold text-brand-700 underline" to={routes.privacy}>Privacy Policy</NavLink>.
           </p>
 
-          {error ? <p className="mt-4 text-sm text-red-600">{error}</p> : null}
+          <p className="public-contact-error mt-4 text-sm text-red-600" aria-live="polite" aria-hidden={!error}>
+            {error || '\u00a0'}
+          </p>
 
           <button type="submit" disabled={loading} className="mt-6 w-full rounded-lg bg-brand-700 px-4 py-3 font-semibold text-white hover:bg-brand-800 disabled:opacity-70">
             {loading ? 'Sending enquiry...' : 'Send enquiry'}
@@ -1046,7 +1057,10 @@ function AdminStudentsPage() {
         </form>
       ) : null}
 
-      <div className="student-filters">
+      <details className="mobile-filter-panel" open>
+        <summary>Student filters</summary>
+        <div className="mobile-filter-content">
+          <div className="student-filters">
         <label className="student-search">
           <Search size={17} aria-hidden="true" />
           <input
@@ -1074,7 +1088,9 @@ function AdminStudentsPage() {
             {colleges.map((college) => <option key={college} value={college}>{college}</option>)}
           </select>
         </label>
-      </div>
+          </div>
+        </div>
+      </details>
 
       {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
       <div className="student-table-wrap">
@@ -1231,7 +1247,10 @@ function AdminBatchesPage() {
         {isCounsellor && <span className="admin-batches-access">Read-only access</span>}
       </header>
 
-      <div className="admin-batches-filters">
+      <details className="mobile-filter-panel" open>
+        <summary>Batch filters</summary>
+        <div className="mobile-filter-content">
+          <div className="admin-batches-filters">
         <label>
           <span>Delivery mode</span>
           <select aria-label="Filter batches by delivery mode" value={modeFilter} onChange={(event) => setModeFilter(event.target.value)}>
@@ -1249,7 +1268,9 @@ function AdminBatchesPage() {
             <option value="WEEKENDS">Weekends</option>
           </select>
         </label>
-      </div>
+          </div>
+        </div>
+      </details>
 
       {error ? (
         <p className="admin-batches-message admin-batches-error" role="alert">{error}</p>
@@ -1422,34 +1443,39 @@ function AdminLeadsPage() {
 
       {error ? <p className="leads-error" role="alert">{error}</p> : null}
 
-      <div className="leads-toolbar">
-        <div className="lead-status-tabs" role="group" aria-label="Filter leads by status">
-          {statusTabs.map(({ value, label }) => {
-            const count = value === 'ALL' ? leads.length : leads.filter((lead) => lead.status === value).length;
-            return (
-              <button
-                type="button"
-                key={value}
-                className={`lead-status-tab${statusFilter === value ? ' selected' : ''}`}
-                aria-pressed={statusFilter === value}
-                onClick={() => setStatusFilter(value)}
-              >
-                {label} <span>{count}</span>
-              </button>
-            );
-          })}
+      <details className="mobile-filter-panel" open>
+        <summary>Lead filters</summary>
+        <div className="mobile-filter-content">
+          <div className="leads-toolbar">
+            <div className="lead-status-tabs" role="group" aria-label="Filter leads by status">
+              {statusTabs.map(({ value, label }) => {
+                const count = value === 'ALL' ? leads.length : leads.filter((lead) => lead.status === value).length;
+                return (
+                  <button
+                    type="button"
+                    key={value}
+                    className={`lead-status-tab${statusFilter === value ? ' selected' : ''}`}
+                    aria-pressed={statusFilter === value}
+                    onClick={() => setStatusFilter(value)}
+                  >
+                    {label} <span>{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <label className="leads-search">
+              <Search size={17} aria-hidden="true" />
+              <input
+                type="search"
+                aria-label="Search leads"
+                placeholder="Search leads"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+          </div>
         </div>
-        <label className="leads-search">
-          <Search size={17} aria-hidden="true" />
-          <input
-            type="search"
-            aria-label="Search leads"
-            placeholder="Search leads"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-      </div>
+      </details>
 
       {loading ? (
         <p className="leads-empty-state">Loading enquiries...</p>
@@ -1541,10 +1567,10 @@ export default function App() {
         <Route path={routes.privacy} element={<PrivacyPolicyPage />} />
         <Route path={routes.terms} element={<TermsPage />} />
         <Route path={routes.refunds} element={<CancellationRefundPolicyPage />} />
-        <Route path={routes.login} element={<LoginPage />} />
-        <Route path={routes.register} element={<RegisterPage />} />
-        <Route path={routes.verifyEmail} element={<VerifyEmailPage />} />
-        <Route path={routes.forgotPassword} element={<ForgotPasswordPage />} />
+        <Route path={routes.login} element={<Suspense fallback={<p role="status">Loading sign-in…</p>}><LoginPage /></Suspense>} />
+        <Route path={routes.register} element={<Suspense fallback={<p role="status">Loading registration…</p>}><RegisterPage /></Suspense>} />
+        <Route path={routes.verifyEmail} element={<Suspense fallback={<p role="status">Loading verification…</p>}><VerifyEmailPage /></Suspense>} />
+        <Route path={routes.forgotPassword} element={<Suspense fallback={<p role="status">Loading password reset…</p>}><ForgotPasswordPage /></Suspense>} />
       </Route>
 
       <Route
@@ -1555,10 +1581,10 @@ export default function App() {
         <Route path="students" element={<AdminStudentsPage />} />
         <Route path="batches" element={<AdminBatchesPage />} />
         <Route path="leads" element={<AdminLeadsPage />} />
-        <Route path="courses" element={<AdminCoursesPage />} />
+        <Route path="courses" element={<Suspense fallback={<p role="status">Loading courses…</p>}><AdminCoursesPage /></Suspense>} />
         <Route
           path="fees"
-          element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminFeesPage /></ProtectedRoute>}
+          element={<ProtectedRoute allowedRoles={['ADMIN']}><Suspense fallback={<p role="status">Loading fee records…</p>}><AdminFeesPage /></Suspense></ProtectedRoute>}
         />
         <Route
           path="reports"
@@ -1581,7 +1607,7 @@ export default function App() {
       >
         <Route index element={<Suspense fallback={<div className="student-dashboard-loading">Loading your learning dashboard…</div>}><StudentDashboardPage /></Suspense>} />
         <Route path="courses" element={<Suspense fallback={<p className="student-learning-empty">Loading your learning resources…</p>}><StudentLearningPage /></Suspense>} />
-        <Route path="fees" element={<StudentFeesPage />} />
+        <Route path="fees" element={<Suspense fallback={<p role="status">Loading fee records…</p>}><StudentFeesPage /></Suspense>} />
         <Route path="certificates" element={<Suspense fallback={<p className="student-certificates-empty">Loading your certificates…</p>}><StudentCertificatesPage /></Suspense>} />
       </Route>
 

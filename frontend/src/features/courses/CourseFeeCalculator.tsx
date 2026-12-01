@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap } from 'gsap';
 import { Calculator } from 'lucide-react';
-import { useReducedMotion } from '../../lib/reducedMotion';
+import { useDeviceCapability } from '../../lib/useDeviceCapability';
 import type { CourseItem } from './types';
 
 const currencyFormatter = new Intl.NumberFormat('en-IN', {
@@ -22,7 +22,8 @@ export function CourseFeeCalculator({ courses }: CourseFeeCalculatorProps) {
   const feeOutputRef = useRef<HTMLSpanElement>(null);
   const installmentOutputRef = useRef<HTMLSpanElement>(null);
   const animatedValues = useRef({ fee: 0, installment: 0 });
-  const reducedMotion = useReducedMotion();
+  const { isMobile, isLowPower, prefersReducedMotion } = useDeviceCapability();
+  const reducedMotion = isLowPower || prefersReducedMotion;
   const selectedCourse = courses.find((course) => course.id === selectedCourseId) ?? courses[0];
   const courseFee = selectedCourse ? Number(selectedCourse.fee) : Number.NaN;
   const hasValidFee = Number.isFinite(courseFee) && courseFee >= 0;
@@ -54,7 +55,7 @@ export function CourseFeeCalculator({ courses }: CourseFeeCalculatorProps) {
     const tween = gsap.to(animatedValues.current, {
       fee: courseFee,
       installment: estimatedInstallment,
-      duration: 0.32,
+      duration: isMobile ? 0.16 : 0.32,
       ease: 'power1.out',
       onUpdate: updateOutputs,
     });
@@ -62,7 +63,7 @@ export function CourseFeeCalculator({ courses }: CourseFeeCalculatorProps) {
     return () => tween.kill();
   }, {
     scope: sectionRef,
-    dependencies: [selectedCourse?.id, courseFee, installments, hasValidFee, reducedMotion],
+    dependencies: [selectedCourse?.id, courseFee, installments, hasValidFee, isMobile, reducedMotion],
   });
 
   if (!courses.length) return null;

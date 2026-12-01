@@ -14,7 +14,7 @@ import {
 import { instituteName } from '../../lib/config';
 import { Reveal } from '../../components/animations/Reveal';
 import { StaggerGroup } from '../../components/animations/StaggerGroup';
-import { useReducedMotion } from '../../lib/reducedMotion';
+import { useDeviceCapability } from '../../lib/useDeviceCapability';
 
 export interface TestimonialItem {
   id: string;
@@ -122,7 +122,8 @@ export function TestimonialsCarousel({
   const cardRef = useRef<HTMLDivElement>(null);
   const pointerStartX = useRef<number | null>(null);
   const slideDirection = useRef(1);
-  const reducedMotion = useReducedMotion();
+  const { isMobile, isLowPower, prefersReducedMotion } = useDeviceCapability();
+  const reducedMotion = isLowPower || prefersReducedMotion;
   const { contextSafe } = useGSAP({ scope: cardRef });
 
   useGSAP(() => {
@@ -137,17 +138,17 @@ export function TestimonialsCarousel({
     gsap.fromTo(
       card,
       { x: slideDirection.current * 24, opacity: 0 },
-      { x: 0, opacity: 1, duration: 0.42, ease: 'power2.out' },
+      { x: 0, opacity: 1, duration: isMobile ? 0.2 : 0.42, ease: 'power2.out' },
     );
   }, {
     scope: cardRef,
-    dependencies: [activeIndex, reducedMotion],
+    dependencies: [activeIndex, isMobile, reducedMotion],
     revertOnUpdate: true,
   });
 
   const resetDraggedCard = contextSafe(() => {
     if (cardRef.current) {
-      gsap.to(cardRef.current, { x: 0, opacity: 1, duration: 0.22, ease: 'power2.out' });
+      gsap.to(cardRef.current, { x: 0, opacity: 1, duration: isMobile ? 0.12 : 0.22, ease: 'power2.out' });
     }
   });
 

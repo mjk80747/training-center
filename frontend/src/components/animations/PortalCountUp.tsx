@@ -1,7 +1,7 @@
 import { useRef, type HTMLAttributes } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap } from 'gsap';
-import { useReducedMotion } from '../../lib/reducedMotion';
+import { useDeviceCapability } from '../../lib/useDeviceCapability';
 
 export interface PortalCountUpProps extends HTMLAttributes<HTMLSpanElement> {
   value: number;
@@ -28,7 +28,8 @@ export function PortalCountUp({
 }: PortalCountUpProps) {
   const elementRef = useRef<HTMLSpanElement>(null);
   const counterRef = useRef({ value: 0 });
-  const reducedMotion = useReducedMotion();
+  const { isMobile, isLowPower, prefersReducedMotion } = useDeviceCapability();
+  const reducedMotion = isLowPower || prefersReducedMotion;
 
   useGSAP(() => {
     const element = elementRef.current;
@@ -47,7 +48,7 @@ export function PortalCountUp({
 
     const tween = gsap.to(counter, {
       value,
-      duration,
+      duration: isMobile ? Math.min(duration, 0.3) : duration,
       ease: 'power1.out',
       onUpdate: updateText,
     });
@@ -55,7 +56,7 @@ export function PortalCountUp({
     return () => tween.kill();
   }, {
     scope: elementRef,
-    dependencies: [value, duration, decimals, prefix, suffix, reducedMotion],
+    dependencies: [value, duration, decimals, prefix, suffix, isMobile, reducedMotion],
   });
 
   return (

@@ -1,5 +1,6 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { ReactNode } from 'react';
+import { useDeviceCapability } from '../lib/useDeviceCapability';
 
 type RouteTransitionProps = {
   routeKey: string;
@@ -14,7 +15,9 @@ export function RouteTransition({
   duration = 0.22,
   distance = 8,
 }: RouteTransitionProps) {
-  const reduceMotion = useReducedMotion();
+  const { isMobile, isLowPower, prefersReducedMotion } = useDeviceCapability();
+  const reduceMotion = prefersReducedMotion || isLowPower;
+  const transitionDuration = reduceMotion ? 0.01 : isMobile ? Math.min(duration, 0.12) : duration;
 
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -23,7 +26,7 @@ export function RouteTransition({
         initial={reduceMotion ? false : { opacity: 0, y: distance }}
         animate={{ opacity: 1, y: 0 }}
         exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -Math.min(distance, 4) }}
-        transition={{ duration: reduceMotion ? 0.01 : duration, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: transitionDuration, ease: [0.22, 1, 0.36, 1] }}
       >
         {children}
       </motion.div>

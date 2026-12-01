@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap } from 'gsap';
 import { StaggerGroup } from '../../components/animations/StaggerGroup';
-import { useReducedMotion } from '../../lib/reducedMotion';
+import { useDeviceCapability } from '../../lib/useDeviceCapability';
 import type { CourseItem } from './types';
 import { CourseCard } from './CourseCard';
 import { CourseFeeCalculator } from './CourseFeeCalculator';
@@ -29,7 +29,8 @@ export function CourseCatalogGrid({ courses }: CourseCatalogGridProps) {
   const [isFiltering, setIsFiltering] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
   const isFilteringRef = useRef(false);
-  const reducedMotion = useReducedMotion();
+  const { isMobile, isLowPower, prefersReducedMotion } = useDeviceCapability();
+  const reducedMotion = isMobile || isLowPower || prefersReducedMotion;
   const { contextSafe } = useGSAP({ scope: gridRef });
 
   const visibleCourses = useMemo(
@@ -68,7 +69,10 @@ export function CourseCatalogGrid({ courses }: CourseCatalogGridProps) {
 
   return (
     <div ref={gridRef} className="course-catalog-grid-wrap" aria-busy={isFiltering}>
-      <div className="course-category-filters" role="group" aria-label="Filter courses">
+      <details className="mobile-filter-panel" open>
+        <summary>Course filters</summary>
+        <div className="mobile-filter-content">
+          <div className="course-category-filters" role="group" aria-label="Filter courses">
         {categories.map((category) => (
           <button
             key={category}
@@ -79,7 +83,9 @@ export function CourseCatalogGrid({ courses }: CourseCatalogGridProps) {
             {category}
           </button>
         ))}
-      </div>
+          </div>
+        </div>
+      </details>
       <LearningRoadmap category={activeCategory} />
       <StaggerGroup className="syllabus-course-grid">
         {visibleCourses.map((course) => <CourseCard key={course.id} course={course} />)}

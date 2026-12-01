@@ -168,6 +168,9 @@ export function AdminFeesPage() {
       </div>
 
       <div className="admin-fees-toolbar">
+        <details className="mobile-filter-panel" open>
+          <summary>Search fee records</summary>
+          <div className="mobile-filter-content">
         <label className="admin-fees-search">
           <Search size={17} aria-hidden="true" />
           <input
@@ -178,6 +181,8 @@ export function AdminFeesPage() {
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
+          </div>
+        </details>
         <span className="admin-fees-phase"><LockKeyhole size={13} /> Online payments (Razorpay) — Phase 2</span>
       </div>
 

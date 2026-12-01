@@ -52,8 +52,13 @@ function SpotlightCards({ duplicate = false }: { duplicate?: boolean }) {
           <div className="tech-gallery-image">
             <img
               src={`https://images.unsplash.com/${spotlight.image}?auto=format&fit=crop&w=800&q=80`}
+              srcSet={`https://images.unsplash.com/${spotlight.image}?auto=format&fit=crop&w=480&q=75 480w, https://images.unsplash.com/${spotlight.image}?auto=format&fit=crop&w=800&q=80 800w, https://images.unsplash.com/${spotlight.image}?auto=format&fit=crop&w=1200&q=80 1200w`}
+              sizes="(max-width: 680px) 80vw, 320px"
               alt=""
+              width={800}
+              height={450}
               loading="lazy"
+              decoding="async"
             />
             <span className="tech-gallery-image-shade" />
             <span className="tech-gallery-category">{spotlight.category}</span>

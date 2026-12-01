@@ -2302,3 +2302,35 @@ html {
     display: none;
   }
 }
+
+.public-mobile-drawer {
+  height: 100vh;
+  height: 100dvh;
+  padding-top: max(1.5rem, env(safe-area-inset-top));
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 767px) {
+  .public-header .public-mobile-actions .public-menu-toggle {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  .public-contact-form input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  .public-contact-form select,
+  .public-contact-form textarea {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  .public-contact-form textarea {
+    min-height: 120px;
+  }
+
+  .course-quiz-close {
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+  }
+}

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { BrandLogo } from '../../components/BrandLogo';
 import { instituteName } from '../../lib/config';
-import { prefersReducedMotion, useReducedMotion } from '../../lib/reducedMotion';
+import { prefersReducedMotion } from '../../lib/reducedMotion';
+import { useDeviceCapability } from '../../lib/useDeviceCapability';
 
 const preloaderSessionKey = 'ksr-public-preloader-seen';
 const preloaderDuration = 1800;
@@ -35,9 +36,9 @@ type PreloaderProps = {
 };
 
 export function Preloader({ onComplete }: PreloaderProps) {
-  const reducedMotion = useReducedMotion();
+  const { isMobile, prefersReducedMotion: reducedMotion } = useDeviceCapability();
   const [phase, setPhase] = useState<PreloaderPhase>(() => (
-    shouldShowPreloader() ? 'loading' : 'hidden'
+    shouldShowPreloader() && !isMobile ? 'loading' : 'hidden'
   ));
   const [progress, setProgress] = useState(0);
 
@@ -47,7 +48,7 @@ export function Preloader({ onComplete }: PreloaderProps) {
 
   useEffect(() => {
     if (phase !== 'loading') return undefined;
-    if (reducedMotion) {
+    if (isMobile || reducedMotion) {
       setPhase('hidden');
       return undefined;
     }
@@ -71,7 +72,7 @@ export function Preloader({ onComplete }: PreloaderProps) {
 
     animationFrame = window.requestAnimationFrame(updateProgress);
     return () => window.cancelAnimationFrame(animationFrame);
-  }, [phase, reducedMotion]);
+  }, [phase, isMobile, reducedMotion]);
 
   useEffect(() => {
     if (phase !== 'exiting') return undefined;

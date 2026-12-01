@@ -29,3 +29,5 @@ frontend/.vite/
 # Coverage
 .coverage
 htmlcov/
+.vercel
+.env*

@@ -4,7 +4,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Reveal } from '../../components/animations/Reveal';
 import { StaggerGroup } from '../../components/animations/StaggerGroup';
-import { useReducedMotion } from '../../lib/reducedMotion';
+import { useDeviceCapability } from '../../lib/useDeviceCapability';
 import { classSessionSteps } from './PracticeSessionCard';
 
 if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
@@ -19,63 +19,78 @@ export function LearningMethodSection() {
   const timelineRef = useRef<HTMLDivElement>(null);
   const timelineRailRef = useRef<HTMLDivElement>(null);
   const timelineFillRef = useRef<HTMLSpanElement>(null);
-  const reducedMotion = useReducedMotion();
+  const { isMobile, isLowPower, prefersReducedMotion } = useDeviceCapability();
 
   useGSAP(() => {
+    const section = sectionRef.current;
     const splitBar = splitBarRef.current;
     const theory = theoryRef.current;
     const practical = practicalRef.current;
     const timeline = timelineRef.current;
     const rail = timelineRailRef.current;
     const fill = timelineFillRef.current;
-    if (!splitBar || !theory || !practical || !timeline || !rail || !fill) return;
+    if (!section || !splitBar || !theory || !practical || !timeline || !rail || !fill) return;
 
-    if (reducedMotion) {
+    const media = gsap.matchMedia(section);
+    const refreshFrame = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+
+    if (isMobile || isLowPower || prefersReducedMotion) {
       gsap.set([theory, practical], { scaleX: 1 });
       gsap.set(fill, { scaleY: 1 });
-      return;
+      return () => {
+        window.cancelAnimationFrame(refreshFrame);
+        media.revert();
+      };
     }
 
-    gsap.fromTo(
-      theory,
-      { scaleX: 0 },
-      {
-        scaleX: 1,
-        duration: 0.8,
-        ease: 'power2.out',
-        scrollTrigger: { trigger: splitBar, start: 'top 82%', once: true },
-      },
-    );
-    gsap.fromTo(
-      practical,
-      { scaleX: 0 },
-      {
-        scaleX: 1,
-        duration: 1,
-        delay: 0.12,
-        ease: 'power2.out',
-        scrollTrigger: { trigger: splitBar, start: 'top 82%', once: true },
-      },
-    );
-    gsap.fromTo(
-      fill,
-      { scaleY: 0 },
-      {
-        scaleY: 1,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: timeline,
-          start: 'top 62%',
-          end: 'bottom 58%',
-          scrub: true,
-          pin: rail,
-          pinSpacing: false,
+    media.add('(min-width: 768px) and (pointer: fine)', () => {
+      gsap.fromTo(
+        theory,
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          duration: 0.6,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: splitBar, start: 'top 82%', once: true },
         },
-      },
-    );
+      );
+      gsap.fromTo(
+        practical,
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          duration: 0.7,
+          delay: 0.08,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: splitBar, start: 'top 82%', once: true },
+        },
+      );
+      gsap.fromTo(
+        fill,
+        { scaleY: 0 },
+        {
+          scaleY: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: timeline,
+            start: 'top 62%',
+            end: 'bottom 58%',
+            scrub: true,
+            pin: rail,
+            pinSpacing: false,
+          },
+        },
+      );
+    });
+
+    return () => {
+      window.cancelAnimationFrame(refreshFrame);
+      media.revert();
+      ScrollTrigger.refresh();
+    };
   }, {
     scope: sectionRef,
-    dependencies: [reducedMotion],
+    dependencies: [isMobile, isLowPower, prefersReducedMotion],
     revertOnUpdate: true,
   });
 

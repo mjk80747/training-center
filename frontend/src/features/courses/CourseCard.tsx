@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatPrice } from '../../lib/format';
-import { useReducedMotion } from '../../lib/reducedMotion';
+import { useDeviceCapability } from '../../lib/useDeviceCapability';
 import { routes } from '../../routes/paths';
 import type { CourseItem } from './types';
 
@@ -83,7 +83,8 @@ function formatLearningMode(mode: string) {
 
 export function CourseCard({ course }: { course: CourseItem }) {
   const [syllabusOpen, setSyllabusOpen] = useState(false);
-  const reduceMotion = useReducedMotion();
+  const { isMobile, isLowPower, prefersReducedMotion } = useDeviceCapability();
+  const reduceMotion = prefersReducedMotion || isLowPower;
   const courseMeta = getCourseArt(course.code);
   const CourseIcon = courseMeta.icon;
   const level = course.level || courseMeta.level;
@@ -115,6 +116,10 @@ export function CourseCard({ course }: { course: CourseItem }) {
             src={course.image}
             alt={`${course.name} preview`}
             className="syllabus-course-image"
+            width={640}
+            height={360}
+            loading="lazy"
+            decoding="async"
             onError={(event) => {
               event.currentTarget.style.display = 'none';
             }}
@@ -191,11 +196,11 @@ export function CourseCard({ course }: { course: CourseItem }) {
           {syllabusOpen ? (
             <motion.div
               className="syllabus-module-list-motion"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: reduceMotion ? 0.01 : 0.24, ease: 'easeOut' }}
-              style={{ overflow: 'hidden' }}
+              initial={{ opacity: 0, scaleY: 0.98 }}
+              animate={{ opacity: 1, scaleY: 1 }}
+              exit={{ opacity: 0, scaleY: 0.98 }}
+              transition={{ duration: reduceMotion ? 0.01 : isMobile ? 0.12 : 0.2, ease: 'easeOut' }}
+              style={{ overflow: 'hidden', transformOrigin: 'top' }}
             >
               <div
                 className="syllabus-module-list"

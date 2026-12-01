@@ -2,7 +2,7 @@ import { useId, useRef } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useReducedMotion } from '../../lib/reducedMotion';
+import { useDeviceCapability } from '../../lib/useDeviceCapability';
 
 if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
   gsap.registerPlugin(ScrollTrigger);
@@ -24,7 +24,8 @@ export function LearningRoadmap({ category }: LearningRoadmapProps) {
   const pathRef = useRef<SVGPathElement>(null);
   const markerRefs = useRef<(SVGCircleElement | null)[]>([]);
   const titleId = useId();
-  const reducedMotion = useReducedMotion();
+  const { isMobile, isLowPower, prefersReducedMotion } = useDeviceCapability();
+  const reducedMotion = isMobile || isLowPower || prefersReducedMotion;
 
   useGSAP(() => {
     const path = pathRef.current;
@@ -63,7 +64,7 @@ export function LearningRoadmap({ category }: LearningRoadmapProps) {
     };
   }, {
     scope: sectionRef,
-    dependencies: [category, reducedMotion],
+    dependencies: [category, isMobile, isLowPower, reducedMotion],
     revertOnUpdate: true,
   });
 

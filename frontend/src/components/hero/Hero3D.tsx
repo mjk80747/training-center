@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import * as THREE from 'three';
-import { useReducedMotion } from '../../lib/reducedMotion';
+import { useDeviceCapability } from '../../lib/useDeviceCapability';
 
 type HeroShape = 'crystal' | 'core' | 'grid';
 
@@ -50,19 +50,20 @@ export function Hero3D() {
   const morphToRef = useRef<(shape: HeroShape) => void>(() => undefined);
   const [webglAvailable, setWebglAvailable] = useState(false);
   const [activeShape, setActiveShape] = useState<HeroShape>('crystal');
-  const reducedMotion = useReducedMotion();
+  const { isMobile, isLowPower, prefersReducedMotion } = useDeviceCapability();
+  const canRenderWebGL = !isMobile && !isLowPower && !prefersReducedMotion;
 
   useEffect(() => {
     const heroHost = hostRef.current;
     const canvas = canvasRef.current;
-    if (heroHost === null || canvas === null || reducedMotion) return undefined;
+    if (heroHost === null || canvas === null || !canRenderWebGL) return undefined;
 
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
         alpha: true,
-        antialias: true,
+        antialias: false,
         powerPreference: 'low-power',
       });
     } catch (error) {
@@ -71,12 +72,13 @@ export function Hero3D() {
     }
 
     renderer.setClearColor(0x000000, 0);
+    renderer.shadowMap.enabled = false;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
     camera.position.z = 6.2;
 
-    const crystalGeometry = new THREE.IcosahedronGeometry(1.35, 2);
+    const crystalGeometry = new THREE.IcosahedronGeometry(1.35, 1);
     const crystalMaterial = new THREE.MeshStandardMaterial({
       color: '#08758d',
       emissive: '#19c9c1',
@@ -116,13 +118,15 @@ export function Hero3D() {
     let pointerX = 0;
     let pointerY = 0;
     let previousFrameTime = 0;
+    let heroIsVisible = true;
+    let documentIsVisible = !document.hidden;
     let intersectionObserver: IntersectionObserver | undefined;
     const resizeObserver = typeof ResizeObserver === 'undefined'
       ? undefined
       : new ResizeObserver(resize);
 
     function updateParticles() {
-      const nextCount = window.innerWidth < 768 ? 500 : 1500;
+      const nextCount = 750;
       if (nextCount === particleCount) return;
       particleCount = nextCount;
       particleGeometry.setAttribute(
@@ -137,7 +141,7 @@ export function Hero3D() {
       const { width, height } = currentHost.getBoundingClientRect();
       if (!width || !height) return;
 
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
@@ -189,6 +193,20 @@ export function Hero3D() {
       renderer.render(scene, camera);
     };
 
+    function updateAnimationLoop() {
+      if (heroIsVisible && documentIsVisible) {
+        previousFrameTime = 0;
+        renderer.setAnimationLoop(renderFrame);
+      } else {
+        renderer.setAnimationLoop(null);
+      }
+    }
+
+    function updateDocumentVisibility() {
+      documentIsVisible = !document.hidden;
+      updateAnimationLoop();
+    }
+
     function morphTo(shape: HeroShape) {
       shapeTween?.kill();
       const currentPositions = Float32Array.from(positionAttribute.array as Float32Array);
@@ -217,16 +235,17 @@ export function Hero3D() {
     window.addEventListener('resize', resize, { passive: true });
     window.addEventListener('pointermove', updatePointer, { passive: true });
     window.addEventListener('pointerup', resetPointer, { passive: true });
+    document.addEventListener('visibilitychange', updateDocumentVisibility);
 
     if (typeof IntersectionObserver !== 'undefined') {
       intersectionObserver = new IntersectionObserver(([entry]) => {
         if (!entry) return;
-        previousFrameTime = 0;
-        renderer.setAnimationLoop(entry.isIntersecting ? renderFrame : null);
+        heroIsVisible = entry.isIntersecting;
+        updateAnimationLoop();
       }, { threshold: 0.05 });
       intersectionObserver.observe(heroHost);
     } else {
-      renderer.setAnimationLoop(renderFrame);
+      updateAnimationLoop();
     }
 
     setWebglAvailable(true);
@@ -240,25 +259,33 @@ export function Hero3D() {
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', updatePointer);
       window.removeEventListener('pointerup', resetPointer);
-      crystalGeometry.dispose();
-      crystalMaterial.dispose();
-      particleGeometry.dispose();
-      particleMaterial.dispose();
+      document.removeEventListener('visibilitychange', updateDocumentVisibility);
+      scene.traverse((object) => {
+        if (!(object instanceof THREE.Mesh || object instanceof THREE.Points || object instanceof THREE.LineSegments)) return;
+        object.geometry.dispose();
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((material) => {
+          Object.values(material).forEach((value) => {
+            if (value instanceof THREE.Texture) value.dispose();
+          });
+          material.dispose();
+        });
+      });
       renderer.dispose();
     };
-  }, [reducedMotion]);
+  }, [canRenderWebGL]);
 
   return (
     <div className="hero3d-layer" ref={hostRef}>
       <div className="hero3d-fallback" aria-hidden="true" />
-      {!reducedMotion && (
+      {canRenderWebGL && (
         <canvas
           ref={canvasRef}
           className={`hero3d-canvas${webglAvailable ? ' is-ready' : ''}`}
           aria-hidden="true"
         />
       )}
-      {!reducedMotion && webglAvailable && (
+      {canRenderWebGL && webglAvailable && (
         <div className="hero3d-controls" role="group" aria-label="Hero crystal shape">
           {shapeOptions.map(({ value, label }) => (
             <button

@@ -10447,3 +10447,344 @@ button[type="submit"]:active:not(:disabled) {
     background-position: 50% 0;
   }
 }
+
+body,
+#root,
+.admin-shell,
+.portal-shell,
+.public-layout,
+.admin-main {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+@media (max-width: 900px) {
+  .admin-sidebar {
+    height: 100vh;
+    height: 100dvh;
+    padding-top: max(25px, env(safe-area-inset-top));
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+    visibility: hidden;
+    transition: transform .2s ease, visibility 0s linear .2s;
+  }
+
+  .admin-sidebar.admin-sidebar-open {
+    visibility: visible;
+    transition: transform .2s ease;
+  }
+
+  .mobile-menu-button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .sidebar-link {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 768px) {
+  .mobile-filter-panel > summary {
+    display: none;
+  }
+
+  .mobile-filter-panel > .mobile-filter-content {
+    display: contents;
+  }
+}
+
+@media (max-width: 767px) {
+  .admin-content,
+  .portal-content,
+  .trainer-portal-content,
+  .admin-batches-page,
+  .leads-page,
+  .trainer-attendance-page,
+  .trainer-learning-page {
+    min-width: 0;
+  }
+
+  .page-heading,
+  .portal-welcome,
+  .trainer-attendance-heading,
+  .trainer-learning-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .page-heading > *,
+  .portal-welcome > *,
+  .trainer-attendance-heading > * {
+    min-width: 0;
+  }
+
+  .mobile-filter-panel {
+    min-width: 0;
+    border: 1px solid #29364b;
+    border-radius: 12px;
+    background: #111a2a;
+    margin-bottom: 14px;
+  }
+
+  .mobile-filter-panel > summary {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+    color: #e4ebf5;
+    font-size: 0.9rem;
+    font-weight: 650;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .mobile-filter-panel > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .mobile-filter-panel > summary::after {
+    margin-left: auto;
+    color: #aab8cc;
+    content: '+';
+    font-size: 1.2rem;
+  }
+
+  .mobile-filter-panel[open] > summary::after {
+    content: '−';
+  }
+
+  .mobile-filter-panel > .mobile-filter-content {
+    display: grid;
+    gap: 12px;
+    border-top: 1px solid #29364b;
+    padding: 14px;
+  }
+
+  .student-filters,
+  .admin-batches-filters,
+  .leads-toolbar,
+  .admin-fees-toolbar,
+  .course-category-filters {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-batches-filters,
+  .course-category-filters {
+    display: grid;
+  }
+
+  .leads-toolbar,
+  .admin-fees-toolbar {
+    display: grid;
+  }
+
+  .course-category-filters {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .student-search,
+  .student-filter-select,
+  .admin-batches-filters label,
+  .leads-search,
+  .admin-fees-search,
+  .course-category-filters button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .course-category-filters button {
+    width: auto;
+    flex: 1 1 40%;
+  }
+
+  .lead-status-tabs {
+    width: 100%;
+    padding-bottom: 4px;
+  }
+
+  .lead-status-tab {
+    min-height: 44px;
+  }
+
+  .admin-fees-phase {
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .data-table-wrap,
+  .student-table-wrap,
+  .admin-courses-table-wrap,
+  .admin-fees-table-wrap,
+  .student-fees-table-wrap,
+  .trainer-learning-table-wrap,
+  .preview-table-wrap {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .data-table th:first-child,
+  .data-table td:first-child,
+  .student-table th:first-child,
+  .student-table td:first-child,
+  .admin-courses-table th:first-child,
+  .admin-courses-table td:first-child,
+  .admin-fees-table th:first-child,
+  .admin-fees-table td:first-child,
+  .student-fees-table th:first-child,
+  .student-fees-table td:first-child,
+  .trainer-learning-table th:first-child,
+  .trainer-learning-table td:first-child,
+  .preview-table th:first-child,
+  .preview-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+
+  .data-table th:first-child,
+  .data-table td:first-child,
+  .preview-table th:first-child,
+  .preview-table td:first-child {
+    background: #fff;
+  }
+
+  .student-table th:first-child,
+  .student-table td:first-child,
+  .admin-courses-table th:first-child,
+  .admin-courses-table td:first-child,
+  .admin-fees-table th:first-child,
+  .admin-fees-table td:first-child,
+  .student-fees-table th:first-child,
+  .student-fees-table td:first-child,
+  .trainer-learning-table th:first-child,
+  .trainer-learning-table td:first-child {
+    background: #111a2a;
+  }
+
+  .trainer-attendance-roster {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  form input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  form select,
+  form textarea,
+  input[type='search'],
+  select {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  .student-auth-grid,
+  .student-auth-grid-three,
+  .trainer-learning-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .student-field-error {
+    min-height: 2.8em;
+  }
+
+  .student-form-error,
+  .public-contact-error {
+    min-height: 44px;
+  }
+
+  .student-auth-action-row > button,
+  .student-edit-form button,
+  .trainer-learning-form-actions > button {
+    min-height: 44px;
+  }
+
+  .course-quiz-overlay {
+    align-items: stretch;
+    padding: 0;
+    backdrop-filter: none;
+    animation: none;
+  }
+
+  .course-quiz-dialog {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
+    overflow-y: auto;
+    border: 0;
+    border-radius: 0;
+    padding: max(56px, calc(env(safe-area-inset-top) + 32px)) 18px max(24px, env(safe-area-inset-bottom));
+    box-shadow: none;
+  }
+
+  .trainer-learning-modal-backdrop {
+    place-items: stretch;
+    padding: 0;
+    backdrop-filter: none;
+  }
+
+  .trainer-learning-modal-backdrop .trainer-learning-modal {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    padding: max(20px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom));
+    box-shadow: none;
+  }
+
+  .trainer-learning-modal-heading > button,
+  .trainer-learning-form-actions > button,
+  .course-quiz-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@supports (height: 100dvh) {
+  .public-layout.auth-route,
+  .student-auth-page,
+  .student-verify-page,
+  .auth-layout-page,
+  .student-shell-dashboard {
+    min-height: 100dvh;
+  }
+
+  .login-shell {
+    min-height: calc(100dvh - 72px);
+  }
+
+  .courses-page,
+  .course-detail-page {
+    min-height: calc(100dvh - 140px);
+  }
+
+  .public-info-page {
+    min-height: calc(100dvh - 150px);
+  }
+
+  .trainer-shell-dashboard .portal-content {
+    min-height: calc(100dvh - 62px);
+  }
+
+  .admin-search-popover {
+    max-height: min(420px, calc(100dvh - 100px));
+  }
+
+  .admin-notifications-popover {
+    max-height: min(460px, calc(100dvh - 100px));
+  }
+
+  @media (max-width: 900px) {
+    .login-shell {
+      min-height: calc(100dvh - 63px);
+    }
+  }
+}

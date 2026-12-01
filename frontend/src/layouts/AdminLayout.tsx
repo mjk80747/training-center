@@ -9,13 +9,14 @@ import {
   Users,
   UserRoundPlus,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { routes } from '../routes/paths';
 import { getAuthSession, logout } from '../store/auth';
 import { AdminHeaderControls } from './AdminHeaderControls';
 import { BrandLogo } from '../components/BrandLogo';
 import { RouteTransition } from '../components/RouteTransition';
+import { useFocusTrap } from '../lib/useFocusTrap';
 
 const navigation = [
   { label: 'Dashboard', to: routes.admin.dashboard, icon: LayoutDashboard, end: true },
@@ -29,6 +30,8 @@ const navigation = [
 
 export function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const closeMenu = () => setMenuOpen(false);
   const currentUser = getAuthSession();
   const isCounsellor = currentUser?.role === 'COUNSELLOR';
   const location = useLocation();
@@ -36,18 +39,19 @@ export function AdminLayout() {
     to === location.pathname || (to !== routes.admin.dashboard && location.pathname.startsWith(`${to}/`))
   ))?.label ?? 'Overview';
 
-  useEffect(() => {
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') setMenuOpen(false);
-    }
-
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, []);
+  useFocusTrap(menuOpen, sidebarRef, closeMenu);
 
   return (
     <div className="admin-shell admin-shell-dashboard">
-      <aside className={`admin-sidebar ${menuOpen ? 'admin-sidebar-open' : ''}`}>
+      <aside
+        id="admin-navigation"
+        ref={sidebarRef}
+        tabIndex={-1}
+        className={`admin-sidebar ${menuOpen ? 'admin-sidebar-open' : ''}`}
+        role={menuOpen ? 'dialog' : undefined}
+        aria-modal={menuOpen || undefined}
+        aria-label={menuOpen ? 'Admin navigation menu' : undefined}
+      >
         <Link to={routes.admin.dashboard} className="admin-brand">
           <BrandLogo />
         </Link>
@@ -100,8 +104,9 @@ export function AdminLayout() {
           <button
             type="button"
             className="mobile-menu-button"
-            aria-label="Toggle navigation"
+            aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
             aria-expanded={menuOpen}
+            aria-controls="admin-navigation"
             onClick={() => setMenuOpen(!menuOpen)}
           >
             <Menu size={20} />

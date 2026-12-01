@@ -1,10 +1,11 @@
 import { Award, BookOpen, GraduationCap, LayoutDashboard, LogOut, Menu, Wallet } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { routes } from '../routes/paths';
 import { getAuthSession, logout } from '../store/auth';
 import { BrandLogo } from '../components/BrandLogo';
 import { RouteTransition } from '../components/RouteTransition';
+import { useFocusTrap } from '../lib/useFocusTrap';
 
 const navigation = [
   { label: 'Overview', to: routes.student.dashboard, icon: LayoutDashboard, end: true },
@@ -15,6 +16,9 @@ const navigation = [
 
 export function StudentLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const closeMenu = () => setMenuOpen(false);
+  useFocusTrap(menuOpen, sidebarRef, closeMenu);
   const location = useLocation();
   const user = getAuthSession();
   const name = user?.full_name || 'Student';
@@ -22,7 +26,15 @@ export function StudentLayout() {
 
   return (
     <div className="admin-shell portal-shell student-shell-dashboard">
-      <aside className={`admin-sidebar ${menuOpen ? 'admin-sidebar-open' : ''}`}>
+      <aside
+        id="student-navigation"
+        ref={sidebarRef}
+        tabIndex={-1}
+        className={`admin-sidebar ${menuOpen ? 'admin-sidebar-open' : ''}`}
+        role={menuOpen ? 'dialog' : undefined}
+        aria-modal={menuOpen || undefined}
+        aria-label={menuOpen ? 'Student navigation menu' : undefined}
+      >
         <Link to={routes.student.dashboard} className="student-brand-wrap" aria-label="Student dashboard home">
           <BrandLogo />
         </Link>
@@ -53,7 +65,7 @@ export function StudentLayout() {
       {menuOpen ? <button className="admin-sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setMenuOpen(false)} /> : null}
       <div className="admin-main">
         <header className="admin-topbar portal-topbar">
-          <button type="button" className="mobile-menu-button" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><Menu size={20} /></button>
+          <button type="button" className="mobile-menu-button" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="student-navigation" onClick={() => setMenuOpen((open) => !open)}><Menu size={20} /></button>
           <div className="portal-topbar-title">Student Portal</div>
           <span className="portal-role"><i />Student</span>
         </header>

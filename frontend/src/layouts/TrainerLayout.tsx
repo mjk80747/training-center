@@ -1,10 +1,11 @@
 import { BookOpen, CalendarCheck, LayoutDashboard, LogOut, Menu } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { routes } from '../routes/paths';
 import { getAuthSession, logout } from '../store/auth';
 import { BrandLogo } from '../components/BrandLogo';
 import { RouteTransition } from '../components/RouteTransition';
+import { useFocusTrap } from '../lib/useFocusTrap';
 
 const navigation = [
   { label: 'Dashboard', to: routes.trainer.dashboard, icon: LayoutDashboard, end: true },
@@ -14,6 +15,9 @@ const navigation = [
 
 export function TrainerLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const closeMenu = () => setMenuOpen(false);
+  useFocusTrap(menuOpen, sidebarRef, closeMenu);
   const location = useLocation();
   const user = getAuthSession();
   const name = user?.full_name || 'Arjun Mehta';
@@ -21,7 +25,15 @@ export function TrainerLayout() {
 
   return (
     <div className="admin-shell admin-shell-dashboard trainer-shell-dashboard">
-      <aside className={`admin-sidebar ${menuOpen ? 'admin-sidebar-open' : ''}`}>
+      <aside
+        id="trainer-navigation"
+        ref={sidebarRef}
+        tabIndex={-1}
+        className={`admin-sidebar ${menuOpen ? 'admin-sidebar-open' : ''}`}
+        role={menuOpen ? 'dialog' : undefined}
+        aria-modal={menuOpen || undefined}
+        aria-label={menuOpen ? 'Trainer navigation menu' : undefined}
+      >
         <Link to={routes.trainer.dashboard} className="admin-brand">
           <BrandLogo />
         </Link>
@@ -54,7 +66,7 @@ export function TrainerLayout() {
       {menuOpen ? <button className="admin-sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setMenuOpen(false)} /> : null}
       <div className="admin-main">
         <header className="admin-topbar portal-topbar">
-          <button type="button" className="mobile-menu-button" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><Menu size={20} /></button>
+          <button type="button" className="mobile-menu-button" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="trainer-navigation" onClick={() => setMenuOpen((open) => !open)}><Menu size={20} /></button>
           <div className="portal-topbar-title">Trainer Portal</div>
           <span className="portal-role"><i />Trainer</span>
         </header>

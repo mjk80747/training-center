@@ -4,7 +4,8 @@ import Lenis from 'lenis';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { instituteContact, instituteName } from '../lib/config';
-import { useReducedMotion } from '../lib/reducedMotion';
+import { useDeviceCapability } from '../lib/useDeviceCapability';
+import { useFocusTrap } from '../lib/useFocusTrap';
 import { BrandLogo } from '../components/BrandLogo';
 import { Preloader } from '../features/home/Preloader';
 import { RouteTransition } from '../components/RouteTransition';
@@ -20,11 +21,15 @@ export function PublicLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [preloaderComplete, setPreloaderComplete] = useState(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const isAuthRoute = ['/login', '/register', '/verify-email', '/forgot-password'].includes(location.pathname);
-  const reducedMotion = useReducedMotion();
+  const { isMobile, isLowPower, prefersReducedMotion: reducedMotion } = useDeviceCapability();
+  const skipMotion = reducedMotion || isLowPower;
   const lenisRef = useRef<Lenis | null>(null);
   const handlePreloaderComplete = useCallback(() => setPreloaderComplete(true), []);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  useFocusTrap(menuOpen, drawerRef, closeMenu);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -46,7 +51,7 @@ export function PublicLayout() {
   }, [location.pathname, location.hash, reducedMotion]);
 
   useEffect(() => {
-    if (isAuthRoute || reducedMotion || typeof window.matchMedia !== 'function') return undefined;
+    if (isAuthRoute || isMobile || skipMotion || typeof window.matchMedia !== 'function') return undefined;
 
     const lenis = new Lenis({ autoRaf: true, smoothWheel: true });
     lenisRef.current = lenis;
@@ -54,7 +59,7 @@ export function PublicLayout() {
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, [isAuthRoute, reducedMotion]);
+  }, [isAuthRoute, isMobile, skipMotion]);
 
   useEffect(() => {
     const updateScrollState = () => setIsScrolled(window.scrollY > 50);
@@ -62,24 +67,6 @@ export function PublicLayout() {
     window.addEventListener('scroll', updateScrollState, { passive: true });
     return () => window.removeEventListener('scroll', updateScrollState);
   }, []);
-
-  useEffect(() => {
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') setMenuOpen(false);
-    }
-
-    if (menuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [menuOpen]);
 
   const navLinks = [
     { name: 'Home', path: routes.home, hash: '' },
@@ -123,9 +110,10 @@ export function PublicLayout() {
                 <span>{item.name}</span>
                 {isNavLinkActive(item) && (
                   <motion.div
-                    layoutId="activePublicTab"
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
                     className="absolute -bottom-1 left-0 right-0 h-0.5 rounded-full bg-brand-600"
-                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    transition={{ duration: isMobile ? 0.12 : 0.18 }}
                   />
                 )}
               </Link>
@@ -152,7 +140,7 @@ export function PublicLayout() {
             </Link>
             <button
               type="button"
-              className="public-menu-toggle flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95"
+              className="public-menu-toggle flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95"
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={menuOpen}
               aria-controls="mobile-slide-drawer"
@@ -173,7 +161,7 @@ export function PublicLayout() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+              transition={{ duration: skipMotion ? 0.01 : 0.12 }}
               className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm"
               onClick={() => setMenuOpen(false)}
               aria-hidden="true"
@@ -181,11 +169,16 @@ export function PublicLayout() {
 
             {/* Slide-in Drawer from Right */}
             <motion.div
+              id="mobile-navigation-drawer"
+              ref={drawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Site navigation"
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="fixed inset-y-0 right-0 flex w-[280px] max-w-[85vw] flex-col border-l border-slate-200 bg-white p-6 shadow-2xl"
+              transition={{ duration: skipMotion ? 0.01 : 0.16, ease: 'easeOut' }}
+              className="public-mobile-drawer fixed inset-y-0 right-0 flex w-[280px] max-w-[85vw] flex-col border-l border-slate-200 bg-white p-6 shadow-2xl"
             >
               <div className="flex items-center justify-between pb-5 border-b border-slate-100">
                 <BrandLogo
@@ -195,7 +188,7 @@ export function PublicLayout() {
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
-                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                  className="grid h-11 w-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                   aria-label="Close menu"
                 >
                   <X size={20} />
@@ -211,8 +204,8 @@ export function PublicLayout() {
                     to={item.path}
                     onClick={() => setMenuOpen(false)}
                     aria-current={isNavLinkActive(item) ? 'page' : undefined}
-                    className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all ${
-                      isNavLinkActive(item) ? 'active' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                    className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                      isNavLinkActive(item) ? 'active' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                   >
                     <span>{item.name}</span>
