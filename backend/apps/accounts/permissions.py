@@ -68,6 +68,29 @@ class IsAdminTrainerOrStudentRead(RolePermission):
     write_roles = frozenset({User.ROLE_ADMIN, User.ROLE_TRAINER})
 
 
+class IsStaffOrBatchTrainer(BasePermission):
+    message = 'Only staff or the assigned batch trainer can view this roster.'
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user.is_authenticated:
+            return False
+
+        if user.is_staff or user.role in {User.ROLE_ADMIN, User.ROLE_COUNSELLOR}:
+            return True
+        if user.role != User.ROLE_TRAINER:
+            return False
+
+        lookup_url_kwarg = view.lookup_url_kwarg or view.lookup_field
+        batch_id = view.kwargs.get(lookup_url_kwarg)
+        if batch_id is None or not str(batch_id).isdecimal():
+            return False
+
+        from apps.batches.models import Batch
+
+        return Batch.objects.filter(pk=batch_id, trainer=user).exists()
+
+
 class IsAdminOrStudentReadOnly(RolePermission):
     message = 'Only admins can change this endpoint.'
     read_roles = frozenset({User.ROLE_ADMIN, User.ROLE_STUDENT})

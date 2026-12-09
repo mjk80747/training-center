@@ -55,7 +55,7 @@ Default institute, course, schedule and learning-balance values are defined in [
 
 ## Technology stack
 
-- Backend: Python 3.12, Django 5, Django REST Framework
+- Backend: Python 3.12, Django 5.2 LTS, Django REST Framework
 - Authentication: Simple JWT with rotating refresh tokens
 - API: django-filter, drf-spectacular OpenAPI/Swagger
 - Database: SQLite for local development; PostgreSQL 16 for Docker and production
@@ -295,6 +295,7 @@ Never enable both `EMAIL_USE_TLS` and `EMAIL_USE_SSL`. Keep provider credentials
 | `DJANGO_DEBUG` | `True` for local development, `False` for production |
 | `DJANGO_ALLOWED_HOSTS` | Comma-separated allowed hosts |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins |
+| `SECURE_HSTS_SECONDS` | Production HSTS duration; defaults to one year for HTTPS deployments |
 | `USE_SQLITE` | Use SQLite when `True`; use PostgreSQL variables when `False` |
 | `DATABASE_URL` | PostgreSQL URL for production settings |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | PostgreSQL connection settings |

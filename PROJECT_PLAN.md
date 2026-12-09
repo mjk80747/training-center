@@ -77,7 +77,7 @@ Recommended two-hour class structure: 15 minutes revision, 45 minutes concept in
 
 ## Stack
 - Frontend: React 18 + Vite + TypeScript + Tailwind
-- Backend: Python 3.12 + Django 5 + DRF
+- Backend: Python 3.12 + Django 5.2 LTS + DRF
 - Auth: JWT + role-based permission classes
 - DB: PostgreSQL 16
 - API docs: drf-spectacular

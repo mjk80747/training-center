@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.hashers import check_password
 from django.core import mail
+from django.core.cache import cache
 from django.test import override_settings
 from django.urls import reverse
 from django.utils.crypto import get_random_string
@@ -26,6 +27,7 @@ class AuthApiTests(APITestCase):
     }
 
     def setUp(self):
+        cache.clear()
         self.admin = User.objects.create_user(
             email='admin@example.com',
             password='Admin@123',
@@ -60,9 +62,142 @@ class AuthApiTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data['user']['role'], User.ROLE_COUNSELLOR)
 
+    def test_login_failures_share_generic_error(self):
+        inactive_user = User.objects.create_user(
+            email='inactive@example.com',
+            password='Inactive@123',
+            is_active=False,
+            email_verified=True,
+        )
+        unverified_user = User.objects.create_user(
+            email='unverified@example.com',
+            password='Unverified@123',
+            is_active=True,
+            email_verified=False,
+        )
+        attempts = (
+            ('missing@example.com', 'Anything@123'),
+            (self.admin.email, 'Wrong@123'),
+            (inactive_user.email, 'Inactive@123'),
+            (unverified_user.email, 'Unverified@123'),
+        )
+
+        for email, password in attempts:
+            with self.subTest(email=email):
+                response = self.client.post(
+                    reverse('login'),
+                    {'email': email, 'password': password},
+                    format='json',
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    response.data['non_field_errors'],
+                    ['Invalid email or password.'],
+                )
+
+    def test_login_is_rate_limited(self):
+        for _ in range(5):
+            response = self.client.post(
+                reverse('login'),
+                {'email': 'missing@example.com', 'password': 'Anything@123'},
+                format='json',
+            )
+            self.assertEqual(response.status_code, 400)
+
+        response = self.client.post(
+            reverse('login'),
+            {'email': 'missing@example.com', 'password': 'Anything@123'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 429)
+
+    def test_failed_password_attempts_still_lock_account(self):
+        for _ in range(5):
+            response = self.client.post(
+                reverse('login'),
+                {'email': self.admin.email, 'password': 'Wrong@123'},
+                format='json',
+            )
+            self.assertEqual(response.status_code, 400)
+
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.failed_login_count, 5)
+        self.assertIsNotNone(self.admin.locked_until)
+
+        cache.clear()
+        response = self.client.post(
+            reverse('login'),
+            {'email': self.admin.email, 'password': 'Admin@123'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.data['non_field_errors'],
+            ['Invalid email or password.'],
+        )
+
     def test_me_requires_auth(self):
         response = self.client.get(reverse('me'))
         self.assertEqual(response.status_code, 401)
+
+    def test_password_change_uses_configured_password_validators(self):
+        self.client.force_authenticate(user=self.admin)
+        rejected_passwords = (
+            'Ab1!',
+            'password123',
+            '123456789012345',
+            'admin@example.com',
+        )
+
+        for new_password in rejected_passwords:
+            with self.subTest(new_password=new_password):
+                response = self.client.post(
+                    reverse('password-change'),
+                    {
+                        'old_password': 'Admin@123',
+                        'new_password': new_password,
+                    },
+                    format='json',
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertIn('new_password', response.data)
+
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.check_password('Admin@123'))
+
+    def test_password_change_accepts_a_valid_password(self):
+        self.client.force_authenticate(user=self.admin)
+        new_password = 'V5!zR8#qV2@kN6mL'
+
+        response = self.client.post(
+            reverse('password-change'),
+            {
+                'old_password': 'Admin@123',
+                'new_password': new_password,
+            },
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.check_password(new_password))
+
+    def test_password_change_still_checks_the_old_password(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(
+            reverse('password-change'),
+            {
+                'old_password': 'Wrong@123',
+                'new_password': 'V5!zR8#qV2@kN6mL',
+            },
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('old_password', response.data)
 
     def test_registration_creates_inactive_student_and_emails_code(self):
         response = self.client.post(reverse('register'), self.registration_data, format='json')
@@ -112,7 +247,10 @@ class AuthApiTests(APITestCase):
         }, format='json')
 
         self.assertEqual(response.status_code, 400)
-        self.assertIn('verify your email', str(response.data).lower())
+        self.assertEqual(
+            response.data['non_field_errors'],
+            ['Invalid email or password.'],
+        )
 
     def test_verification_activates_account_and_code_is_one_time(self):
         self.client.post(reverse('register'), self.registration_data, format='json')

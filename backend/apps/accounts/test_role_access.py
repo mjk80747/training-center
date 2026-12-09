@@ -191,7 +191,7 @@ class RoleAccessApiTests(TestCase):
         self.assertEqual(response.data['count'], 1)
         self.assertEqual(response.data['results'][0]['full_name'], self.student_one_user.full_name)
         self.assertEqual(response.data['results'][0]['college'], 'JNTU Hyderabad')
-        self.assertEqual(self.client.get(f'/api/v1/batches/{self.batch_two.id}/students/').status_code, 404)
+        self.assertEqual(self.client.get(f'/api/v1/batches/{self.batch_two.id}/students/').status_code, 403)
 
     def test_trainer_can_filter_assigned_sessions_by_batch_and_date(self):
         self.sign_in_as(self.trainer_one)

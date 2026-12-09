@@ -1,6 +1,5 @@
 from decimal import Decimal
 
-from django.db.models import Count
 from rest_framework import serializers
 
 from apps.students.models import StudentProfile
@@ -29,6 +28,8 @@ class BatchSerializer(serializers.ModelSerializer):
         read_only_fields = ('id', 'created_at', 'updated_at')
 
     def get_enrolled_students(self, obj):
+        if hasattr(obj, 'enrolled_students_count'):
+            return obj.enrolled_students_count
         return obj.enrolments.count()
 
     def get_trainer_name(self, obj):

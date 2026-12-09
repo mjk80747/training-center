@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, viewsets
@@ -12,6 +13,7 @@ from apps.accounts.permissions import (
     IsAdminCounsellorOrStudentRead,
     IsAdminTrainerOrStudentRead,
     IsPortalReadAdminWrite,
+    IsStaffOrBatchTrainer,
 )
 from apps.students.models import StudentProfile
 
@@ -31,10 +33,17 @@ class BatchViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         queryset = super().get_queryset()
+        if self.action == 'students' and user.is_staff:
+            return queryset
         if user.role == User.ROLE_TRAINER:
-            return queryset.filter(trainer=user)
-        if user.role == User.ROLE_STUDENT:
-            return queryset.filter(enrolments__student__user=user).distinct()
+            queryset = queryset.filter(trainer=user)
+        elif user.role == User.ROLE_STUDENT:
+            queryset = queryset.filter(enrolments__student__user=user).distinct()
+
+        if self.action == 'list':
+            queryset = queryset.annotate(
+                enrolled_students_count=Count('enrolments', distinct=True),
+            )
         return queryset
 
     def get_permissions(self):
@@ -44,7 +53,7 @@ class BatchViewSet(viewsets.ModelViewSet):
             return [IsAdminTrainerOrStudentRead()]
         return super().get_permissions()
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=['get'], permission_classes=[IsStaffOrBatchTrainer])
     def students(self, request, pk=None):
         batch = self.get_object()
         students = StudentProfile.objects.select_related('user').filter(enrolments__batch=batch).distinct()

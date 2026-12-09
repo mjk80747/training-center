@@ -98,19 +98,23 @@ class LoginSerializer(serializers.Serializer):
         request = self.context.get('request')
 
         user = User.objects.filter(email__iexact=email).first()
+        authenticated_user = authenticate(
+            username=user.email if user is not None else email,
+            password=password,
+        )
+
         if user is None:
             raise serializers.ValidationError('Invalid email or password.')
 
-        if not user.email_verified or not user.is_active:
-            raise serializers.ValidationError('Please verify your email before signing in.')
-
         if user.locked_until and user.locked_until > timezone.now():
-            raise serializers.ValidationError('This account is temporarily locked. Please try again later.')
+            raise serializers.ValidationError('Invalid email or password.')
 
-        authenticated_user = authenticate(username=user.email, password=password)
         if authenticated_user is None:
-            if request is not None:
+            if request is not None and user.is_active and user.email_verified:
                 record_failed_login(user, request)
+            raise serializers.ValidationError('Invalid email or password.')
+
+        if not user.email_verified or not user.is_active:
             raise serializers.ValidationError('Invalid email or password.')
 
         attrs['user'] = authenticated_user
@@ -135,12 +139,20 @@ class ResetPasswordSerializer(serializers.Serializer):
 
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(write_only=True)
-    new_password = serializers.CharField(write_only=True, min_length=8)
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False)
 
     def validate_old_password(self, value):
         user = self.context['request'].user
         if not user.check_password(value):
             raise serializers.ValidationError('Old password is incorrect.')
+        return value
+
+    def validate_new_password(self, value):
+        user = self.context['request'].user
+        try:
+            validate_password(value, user=user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.messages) from error
         return value
 
 

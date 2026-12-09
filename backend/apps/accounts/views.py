@@ -41,6 +41,14 @@ class VerificationEmailDeliveryError(APIException):
     default_code = 'email_delivery_failed'
 
 
+class LoginThrottle(ScopedRateThrottle):
+    def get_cache_key(self, request, view):
+        return self.cache_format % {
+            'scope': self.scope,
+            'ident': self.get_ident(request),
+        }
+
+
 def _send_password_reset_email(user, code):
     try:
         sent = send_mail(
@@ -66,6 +74,7 @@ def _send_password_reset_email(user, code):
 
 class AuthViewSet(viewsets.ViewSet):
     permission_classes = [AllowAny]
+    throttle_scope = None
 
     def get_permissions(self):
         if self.action in {'me', 'password_change'}:
@@ -207,7 +216,13 @@ class AuthViewSet(viewsets.ViewSet):
             status=status.HTTP_200_OK,
         )
 
-    @action(detail=False, methods=['post'], permission_classes=[AllowAny])
+    @action(
+        detail=False,
+        methods=['post'],
+        permission_classes=[AllowAny],
+        throttle_classes=[LoginThrottle],
+        throttle_scope='login',
+    )
     def login(self, request, *args, **kwargs):
         serializer = LoginSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
