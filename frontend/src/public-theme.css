@@ -1976,7 +1976,7 @@ html {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 767px) {
   .public-desktop-links {
     display: none !important;
   }
@@ -1984,14 +1984,9 @@ html {
   .public-mobile-actions {
     display: flex !important;
   }
+}
 
-  .public-header .public-mobile-actions > a {
-    display: inline-flex;
-    align-items: center;
-    border-radius: 10px;
-    background: var(--ksr-teal);
-  }
-
+@media (max-width: 900px) {
   .home-page .public-hero {
     grid-template-columns: minmax(0, 1fr);
   }

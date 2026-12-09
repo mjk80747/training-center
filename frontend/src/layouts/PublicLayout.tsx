@@ -132,12 +132,6 @@ export function PublicLayout() {
 
           {/* Mobile actions (< 768px) */}
           <div className="public-mobile-actions flex items-center gap-2 md:hidden">
-            <Link
-              to={routes.login}
-              className="rounded-lg bg-brand-700 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-800 active:scale-95"
-            >
-              Go to portal
-            </Link>
             <button
               type="button"
               className="public-menu-toggle flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95"
